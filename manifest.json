@@ -1,0 +1,19 @@
+{
+  "name": "Toddler Checkout",
+  "short_name": "Checkout",
+  "description": "A fun pretend checkout terminal for toddlers",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a1a2e",
+  "theme_color": "#e94560",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

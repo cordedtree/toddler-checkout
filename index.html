@@ -1,0 +1,924 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1a1a2e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<title>Toddler Checkout</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #1a1a2e;
+  --card: #16213e;
+  --card2: #1c2a4a;
+  --accent: #e94560;
+  --green: #00d474;
+  --gold: #ffc947;
+  --blue: #0984e3;
+  --purple: #6c5ce7;
+  --text: #eaeaea;
+  --muted: #8892a4;
+  --dim: #3d4f6f;
+  --r: 18px;
+}
+
+body {
+  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  min-height: 100dvh;
+  padding: 16px 16px 32px;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  overflow-x: hidden;
+}
+
+.bg-shape { position: fixed; border-radius: 50%; opacity: .06; pointer-events: none; animation: float 8s ease-in-out infinite; }
+.bg-shape:nth-child(1) { width: 200px; height: 200px; background: var(--accent); top: -60px; left: -40px; }
+.bg-shape:nth-child(2) { width: 150px; height: 150px; background: var(--gold); bottom: -30px; right: -30px; animation-delay: -3s; }
+.bg-shape:nth-child(3) { width: 100px; height: 100px; background: var(--green); top: 40%; right: -20px; animation-delay: -5s; }
+@keyframes float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-20px) scale(1.05); } }
+
+#confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
+
+.event-banner {
+  position: fixed; top: 0; left: 0; right: 0; text-align: center;
+  padding: 14px 16px; font-size: 1.1rem; font-weight: 800; color: white;
+  z-index: 60; transform: translateY(-100%); transition: transform .35s ease;
+}
+.event-banner.show { transform: translateY(0); }
+.event-banner.sale { background: linear-gradient(135deg, var(--gold), #e17055); }
+.event-banner.bonus { background: linear-gradient(135deg, var(--green), #00cec9); }
+.event-banner.jackpot { background: linear-gradient(135deg, var(--purple), var(--accent)); }
+
+/* ── App container ── */
+.app { max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
+
+/* Header */
+.header { display: flex; align-items: center; justify-content: space-between; }
+.store-name { font-size: 1rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+.gear-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 8px; color: var(--muted); transition: color .2s; }
+.gear-btn:active { color: var(--gold); }
+
+/* Mode toggle */
+.mode-toggle { display: flex; background: var(--card); border-radius: var(--r); padding: 4px; gap: 4px; }
+.mode-btn { flex: 1; padding: 13px 8px; border: none; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all .25s; background: transparent; color: var(--muted); }
+.mode-btn.a-earn { background: linear-gradient(135deg, var(--green), #00b894); color: #fff; box-shadow: 0 4px 12px rgba(0,212,116,.3); }
+.mode-btn.a-shop { background: linear-gradient(135deg, var(--accent), #c0392b); color: #fff; box-shadow: 0 4px 12px rgba(233,69,96,.3); }
+
+/* Balance card */
+.bal-card { width: 100%; background: var(--card); border-radius: var(--r); padding: 24px 20px 18px; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.25); position: relative; overflow: hidden; }
+.bal-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--accent), var(--gold), var(--green)); }
+.bal-label { font-size: .75rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.bal-amt { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--green); transition: color .3s; font-variant-numeric: tabular-nums; }
+.bal-amt.pop { animation: pop .4s ease; }
+.bal-amt.spend { color: var(--gold); }
+.bal-amt.empty { color: var(--accent); }
+@keyframes pop { 0% { transform: scale(1); } 30% { transform: scale(1.12); } 100% { transform: scale(1); } }
+.bal-sub { font-size: .85rem; color: var(--muted); margin-top: 8px; min-height: 1.3em; }
+.bal-sub.tx-earn { color: var(--green); animation: fadeUp .4s ease; }
+.bal-sub.tx-spend { color: var(--gold); animation: fadeUp .4s ease; }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Item list */
+.list-section { display: flex; flex-direction: column; gap: 8px; }
+.list-empty { text-align: center; padding: 24px 16px; color: var(--muted); font-size: .9rem; font-style: italic; background: var(--card); border-radius: var(--r); }
+
+.item-card {
+  display: flex; align-items: center; gap: 12px;
+  background: var(--card); border-radius: var(--r); padding: 14px 16px;
+  border: 2px solid transparent; cursor: pointer; transition: all .2s;
+}
+.item-card:active { transform: scale(.97); }
+.item-card.selected { border-color: var(--blue); background: var(--card2); }
+.item-card.bought { opacity: .55; cursor: default; }
+.item-card .emoji { font-size: 1.8rem; flex-shrink: 0; width: 44px; text-align: center; }
+.item-card .info { flex: 1; min-width: 0; }
+.item-card .name { font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-card .price { font-size: .9rem; font-weight: 700; }
+.item-card .price.earn { color: var(--green); }
+.item-card .price.cost { color: var(--gold); }
+.item-card .bought-badge { font-size: .7rem; font-weight: 700; background: var(--green); color: #000; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
+.item-card .need-badge { font-size: .7rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
+
+/* Scan area */
+.scan-area { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+
+.scan-btn {
+  width: 100%; padding: 20px 24px; font-size: 1.3rem; font-weight: 800;
+  border: none; border-radius: var(--r); cursor: pointer; color: #fff;
+  transition: all .3s; -webkit-tap-highlight-color: transparent;
+}
+.scan-btn.earn-idle { background: linear-gradient(135deg, var(--green), #00b894); box-shadow: 0 6px 20px rgba(0,212,116,.35); }
+.scan-btn.shop-idle { background: linear-gradient(135deg, var(--accent), #c0392b); box-shadow: 0 6px 20px rgba(233,69,96,.35); }
+.scan-btn.scanning { background: linear-gradient(135deg, var(--blue), var(--purple)); box-shadow: 0 6px 20px rgba(9,132,227,.4); animation: pulse-glow 1.5s ease-in-out infinite; }
+.scan-btn.disabled { background: #2d3436; color: #636e72; cursor: default; box-shadow: none; }
+.scan-btn:active:not(.scanning):not(.disabled) { transform: scale(.96); }
+@keyframes pulse-glow { 0%,100% { box-shadow: 0 6px 20px rgba(9,132,227,.4); } 50% { box-shadow: 0 6px 36px rgba(108,92,231,.6); } }
+
+.nfc-waves { display: inline-block; width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
+.nfc-waves svg { animation: nfc-ping 1.2s ease-in-out infinite; }
+@keyframes nfc-ping { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
+
+.no-nfc-hint { font-size: .8rem; color: var(--dim); cursor: pointer; }
+.no-nfc-hint:active { color: var(--muted); }
+
+.status { font-size: .9rem; text-align: center; color: var(--muted); min-height: 1.3em; line-height: 1.4; }
+.status.error { color: var(--accent); }
+.status.success { color: var(--green); font-weight: 600; }
+
+/* Cards */
+.cards-bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
+.card-pip { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.05); padding: 6px 10px; border-radius: 10px; font-size: .8rem; border: 1px solid rgba(255,255,255,.06); transition: all .2s; }
+.card-pip .av { font-size: 1.1rem; }
+.card-pip .cn { font-weight: 600; }
+.card-pip.glow { border-color: var(--gold); box-shadow: 0 0 10px rgba(255,201,71,.2); }
+
+/* ── Modal overlay ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 100;
+  display: flex; align-items: flex-end; justify-content: center;
+  opacity: 0; pointer-events: none; transition: opacity .25s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: auto; }
+
+.modal-sheet {
+  width: 100%; max-width: 440px; max-height: 88dvh;
+  background: var(--bg); border-radius: 20px 20px 0 0;
+  padding: 20px 16px 32px; overflow-y: auto;
+  transform: translateY(100%); transition: transform .3s ease;
+}
+.modal-overlay.open .modal-sheet { transform: translateY(0); }
+
+.modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
+.modal-title { font-size: 1.1rem; font-weight: 800; }
+.modal-close { background: none; border: none; font-size: 1.6rem; color: var(--muted); cursor: pointer; padding: 4px 8px; }
+
+/* Settings sections */
+.s-section { margin-bottom: 20px; }
+.s-label { font-size: .75rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+
+.bal-adjust { display: flex; gap: 8px; flex-wrap: wrap; }
+.ba-btn { padding: 10px 16px; border-radius: 12px; border: none; font-size: .9rem; font-weight: 700; cursor: pointer; transition: all .15s; }
+.ba-btn:active { transform: scale(.94); }
+.ba-btn.plus { background: rgba(0,212,116,.15); color: var(--green); }
+.ba-btn.minus { background: rgba(233,69,96,.15); color: var(--accent); }
+.ba-btn.set { background: rgba(255,201,71,.15); color: var(--gold); }
+
+.s-list { display: flex; flex-direction: column; gap: 6px; }
+
+.s-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card); border-radius: 14px; padding: 12px 14px;
+}
+.s-item .s-emoji { font-size: 1.4rem; flex-shrink: 0; }
+.s-item .s-info { flex: 1; min-width: 0; }
+.s-item .s-name { font-size: .9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-item .s-val { font-size: .8rem; color: var(--green); font-weight: 600; }
+.s-item .s-val.cost-val { color: var(--gold); }
+.s-item .s-actions { display: flex; gap: 4px; }
+.s-act-btn { background: none; border: none; font-size: 1.1rem; cursor: pointer; padding: 4px; opacity: .5; }
+.s-act-btn:active { opacity: 1; }
+
+.add-btn {
+  width: 100%; padding: 12px; border: 2px dashed var(--dim); border-radius: 14px;
+  background: none; color: var(--muted); font-size: .9rem; font-weight: 600; cursor: pointer;
+  transition: all .2s;
+}
+.add-btn:active { border-color: var(--gold); color: var(--gold); }
+
+/* Orders list */
+.order-item {
+  display: flex; align-items: center; gap: 10px;
+  background: var(--card); border-radius: 14px; padding: 12px 14px;
+}
+.order-item .o-info { flex: 1; }
+.order-item .o-name { font-size: .9rem; font-weight: 700; }
+.order-item .o-detail { font-size: .75rem; color: var(--muted); }
+.fulfill-btn {
+  padding: 8px 12px; border-radius: 10px; border: none;
+  font-size: .75rem; font-weight: 700; cursor: pointer; transition: all .15s;
+}
+.fulfill-btn.pending { background: rgba(255,201,71,.15); color: var(--gold); }
+.fulfill-btn.done { background: rgba(0,212,116,.15); color: var(--green); }
+.fulfill-btn:active { transform: scale(.94); }
+
+/* ── Form modal ── */
+.form-group { margin-bottom: 14px; }
+.form-label { font-size: .75rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: block; }
+
+.emoji-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
+.emoji-opt {
+  width: 42px; height: 42px; border-radius: 10px; border: 2px solid transparent;
+  background: var(--card); font-size: 1.3rem; cursor: pointer; display: flex;
+  align-items: center; justify-content: center; transition: all .15s;
+}
+.emoji-opt.picked { border-color: var(--blue); background: var(--card2); }
+.emoji-opt:active { transform: scale(.9); }
+
+.form-input {
+  width: 100%; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--dim);
+  background: var(--card); color: var(--text); font-size: 1rem; font-weight: 600;
+  outline: none; transition: border-color .2s;
+}
+.form-input:focus { border-color: var(--blue); }
+.form-input::placeholder { color: var(--dim); font-weight: 400; }
+
+.form-actions { display: flex; gap: 10px; margin-top: 18px; }
+.form-btn {
+  flex: 1; padding: 14px; border: none; border-radius: 14px;
+  font-size: 1rem; font-weight: 700; cursor: pointer; transition: all .15s;
+}
+.form-btn:active { transform: scale(.96); }
+.form-btn.save { background: var(--blue); color: #fff; }
+.form-btn.cancel { background: var(--card); color: var(--muted); }
+.form-btn.delete { background: rgba(233,69,96,.15); color: var(--accent); }
+</style>
+</head>
+<body>
+
+<div class="bg-shape"></div>
+<div class="bg-shape"></div>
+<div class="bg-shape"></div>
+<canvas id="confetti"></canvas>
+<div class="event-banner" id="eventBanner"></div>
+
+<!-- ══════════ MAIN APP ══════════ -->
+<div class="app" id="app">
+  <div class="header">
+    <div class="store-name">Toddler Mart</div>
+    <button class="gear-btn" id="openSettings" type="button">⚙️</button>
+  </div>
+
+  <div class="mode-toggle">
+    <button class="mode-btn a-earn" id="earnModeBtn" type="button">⭐ Earn</button>
+    <button class="mode-btn" id="shopModeBtn" type="button">🛒 Shop</button>
+  </div>
+
+  <div class="bal-card">
+    <div class="bal-label">My Balance</div>
+    <div class="bal-amt" id="balAmt">$0.00</div>
+    <div class="bal-sub" id="balSub"></div>
+  </div>
+
+  <div class="list-section" id="listSection"></div>
+
+  <div class="scan-area">
+    <button class="scan-btn disabled" id="scanBtn" type="button">Select something above</button>
+    <div class="status" id="status"></div>
+    <div class="no-nfc-hint" id="noNfcHint" style="display:none">No NFC? Tap here to confirm</div>
+  </div>
+
+  <div class="cards-bar" id="cardsBar"></div>
+</div>
+
+<!-- ══════════ SETTINGS MODAL ══════════ -->
+<div class="modal-overlay" id="settingsModal">
+  <div class="modal-sheet">
+    <div class="modal-header">
+      <div class="modal-title">Parent Zone</div>
+      <button class="modal-close" id="closeSettings" type="button">&times;</button>
+    </div>
+
+    <div class="s-section">
+      <div class="s-label">Balance</div>
+      <div style="font-size:1.5rem;font-weight:800;margin-bottom:10px" id="settingsBal">$0.00</div>
+      <div class="bal-adjust">
+        <button class="ba-btn plus" onclick="adjustBal(1)">+$1</button>
+        <button class="ba-btn plus" onclick="adjustBal(5)">+$5</button>
+        <button class="ba-btn plus" onclick="adjustBal(10)">+$10</button>
+        <button class="ba-btn minus" onclick="adjustBal(-1)">-$1</button>
+        <button class="ba-btn minus" onclick="adjustBal(-5)">-$5</button>
+        <button class="ba-btn set" onclick="promptSetBal()">Set...</button>
+      </div>
+    </div>
+
+    <div class="s-section">
+      <div class="s-label">Chores</div>
+      <div class="s-list" id="settingsChores"></div>
+      <button class="add-btn" style="margin-top:8px" onclick="openForm('chore')">+ Add Chore</button>
+    </div>
+
+    <div class="s-section">
+      <div class="s-label">Store</div>
+      <div class="s-list" id="settingsStore"></div>
+      <button class="add-btn" style="margin-top:8px" onclick="openForm('store')">+ Add Toy</button>
+    </div>
+
+    <div class="s-section">
+      <div class="s-label">To Order</div>
+      <div class="s-list" id="settingsOrders"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════════ FORM MODAL ══════════ -->
+<div class="modal-overlay" id="formModal">
+  <div class="modal-sheet" style="max-height:75dvh">
+    <div class="modal-header">
+      <div class="modal-title" id="formTitle">Add Chore</div>
+      <button class="modal-close" id="closeForm" type="button">&times;</button>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Icon</label>
+      <div class="emoji-grid" id="emojiGrid"></div>
+    </div>
+
+    <div class="form-group">
+      <label class="form-label">Name</label>
+      <input class="form-input" id="formName" type="text" placeholder="e.g. Clean up toys" maxlength="40" autocomplete="off">
+    </div>
+
+    <div class="form-group">
+      <label class="form-label" id="formAmtLabel">Reward ($)</label>
+      <input class="form-input" id="formAmt" type="number" inputmode="decimal" step="0.25" min="0.25" max="999" placeholder="1.50">
+    </div>
+
+    <div class="form-actions" id="formActions"></div>
+  </div>
+</div>
+
+<script>
+// ═══════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════
+const STORAGE_KEY = 'toddler-checkout-v2';
+let S = loadState();
+let mode = 'earn';
+let selectedId = null;
+let scanning = false;
+let abortCtrl = null;
+let hasNfc = 'NDEFReader' in window;
+
+// Editing context
+let formType = '';   // 'chore' or 'store'
+let editingId = null;
+let pickedEmoji = '';
+
+function defaultState() {
+  return {
+    balance: 0,
+    cards: {},
+    chores: [
+      { id: uid(), emoji: '🧸', name: 'Put away toys', reward: 1.50 },
+      { id: uid(), emoji: '🛏️', name: 'Make the bed', reward: 1.00 },
+      { id: uid(), emoji: '🍽️', name: 'Help set the table', reward: 2.00 },
+      { id: uid(), emoji: '🪥', name: 'Brush teeth nicely', reward: 0.50 },
+    ],
+    store: [],
+    orders: [],  // { id, emoji, name, price, date, fulfilled }
+  };
+}
+
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
+function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch {} return defaultState(); }
+function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }
+
+// ═══════════════════════════════════════
+// CARD IDENTITY
+// ═══════════════════════════════════════
+const AVATARS = ['🐶','🐱','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐸','🐮','🐷','🐵','🦄','🐙','🦋','🐢','🦖','🐬','🦜'];
+const CARD_NAMES = ['Puppy','Kitty','Bunny','Fox','Bear','Panda','Koala','Tiger','Lion','Frog','Cow','Piggy','Monkey','Unicorn','Octopus','Butterfly','Turtle','Dino','Dolphin','Parrot'];
+
+function touchCard(serial) {
+  const id = serial || 'tap-' + Date.now();
+  if (!S.cards[id]) {
+    const i = Object.keys(S.cards).length % AVATARS.length;
+    S.cards[id] = { avatar: AVATARS[i], name: CARD_NAMES[i] + ' Card', scans: 0 };
+  }
+  S.cards[id].scans++;
+  save();
+  return { id, ...S.cards[id] };
+}
+
+// ═══════════════════════════════════════
+// AUDIO
+// ═══════════════════════════════════════
+function playChaChing() {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime;
+    [[1800,2400,.3,0,.05,.15,'sine'],[2200,3200,.3,.08,.05,.25,'sine'],[3500,4500,.2,.12,.06,.5,'triangle']].forEach(([f1,f2,v,d,r,e,w])=>{
+      const o=a.createOscillator(),g=a.createGain();o.type=w;
+      o.frequency.setValueAtTime(f1,t+d);o.frequency.exponentialRampToValueAtTime(f2,t+d+r);
+      g.gain.setValueAtTime(.001,t);g.gain.setValueAtTime(v,t+d);g.gain.exponentialRampToValueAtTime(.001,t+e);
+      o.connect(g).connect(a.destination);o.start(t+d);o.stop(t+e);
+    });
+    setTimeout(()=>a.close(),1000);
+  } catch {}
+}
+
+function playEarnSound() {
+  try {
+    const a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime;
+    const o=a.createOscillator(),g=a.createGain();o.type='sine';
+    [523,659,784,1047].forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*.1));
+    g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.55);
+    o.connect(g).connect(a.destination);o.start(t);o.stop(t+.55);
+    const o2=a.createOscillator(),g2=a.createGain();o2.type='triangle';
+    o2.frequency.setValueAtTime(2000,t+.3);o2.frequency.exponentialRampToValueAtTime(3000,t+.45);
+    g2.gain.setValueAtTime(.001,t);g2.gain.setValueAtTime(.15,t+.3);g2.gain.exponentialRampToValueAtTime(.001,t+.6);
+    o2.connect(g2).connect(a.destination);o2.start(t+.3);o2.stop(t+.6);
+    setTimeout(()=>a.close(),1000);
+  } catch {}
+}
+
+// ═══════════════════════════════════════
+// CONFETTI
+// ═══════════════════════════════════════
+const CC = document.getElementById('confetti'), CX = CC.getContext('2d');
+function resizeCC() { CC.width = innerWidth; CC.height = innerHeight; }
+resizeCC(); addEventListener('resize', resizeCC);
+
+function burst(colors) {
+  const pal = colors || ['#e94560','#ffc947','#00d474','#0984e3','#6c5ce7','#fd79a8'];
+  const pcs = [], cx = CC.width/2, cy = CC.height*.35;
+  for (let i=0;i<55;i++) {
+    const a=Math.random()*Math.PI*2, sp=4+Math.random()*7;
+    pcs.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,sz:4+Math.random()*6,
+      c:pal[~~(Math.random()*pal.length)],r:Math.random()*360,rs:(Math.random()-.5)*12,l:1});
+  }
+  (function go(){
+    CX.clearRect(0,0,CC.width,CC.height); let alive=false;
+    for(const p of pcs){if(p.l<=0)continue;alive=true;p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.r+=p.rs;p.l-=.014;
+      CX.save();CX.translate(p.x,p.y);CX.rotate(p.r*Math.PI/180);CX.globalAlpha=Math.max(0,p.l);
+      CX.fillStyle=p.c;CX.fillRect(-p.sz/2,-p.sz/2,p.sz,p.sz*.6);CX.restore();}
+    alive?requestAnimationFrame(go):CX.clearRect(0,0,CC.width,CC.height);
+  })();
+}
+
+function vibrate(p) { navigator.vibrate && navigator.vibrate(p); }
+
+function showBanner(text, cls) {
+  const b = document.getElementById('eventBanner');
+  b.textContent = text; b.className = 'event-banner ' + cls + ' show';
+  setTimeout(()=>b.classList.remove('show'), 2200);
+}
+
+// ═══════════════════════════════════════
+// SPECIAL EVENTS
+// ═══════════════════════════════════════
+const CHORE_EVENTS = [
+  { type:'normal', w:55 },
+  { type:'super',  w:20, label:'Super Helper! Double Pay!', cls:'bonus' },
+  { type:'tip',    w:15, label:'Bonus Tip!', cls:'bonus' },
+  { type:'jackpot',w:10, label:'Parent is Impressed!', cls:'jackpot' },
+];
+
+function pickEvent(evts) {
+  const tot = evts.reduce((s,e)=>s+e.w,0);
+  let r = Math.random()*tot;
+  for (const e of evts) { r -= e.w; if (r<=0) return e; }
+  return evts[0];
+}
+
+// ═══════════════════════════════════════
+// RENDERING
+// ═══════════════════════════════════════
+const $ = id => document.getElementById(id);
+
+function render() {
+  // Balance
+  $('balAmt').textContent = '$' + S.balance.toFixed(2);
+  $('balAmt').classList.toggle('empty', S.balance <= 0);
+
+  // List
+  const ls = $('listSection');
+  if (mode === 'earn') {
+    if (S.chores.length === 0) {
+      ls.innerHTML = '<div class="list-empty">No chores yet!<br>Tap ⚙️ to add some.</div>';
+    } else {
+      ls.innerHTML = S.chores.map(c =>
+        `<div class="item-card${selectedId===c.id?' selected':''}" data-id="${c.id}">
+          <div class="emoji">${c.emoji}</div>
+          <div class="info">
+            <div class="name">${esc(c.name)}</div>
+            <div class="price earn">+$${c.reward.toFixed(2)}</div>
+          </div>
+        </div>`
+      ).join('');
+    }
+  } else {
+    if (S.store.length === 0) {
+      ls.innerHTML = '<div class="list-empty">No toys in the store yet!<br>Tap ⚙️ to add some.</div>';
+    } else {
+      const avail = S.store.filter(t => !t.bought);
+      const bought = S.store.filter(t => t.bought);
+      let html = avail.map(t => {
+        const canBuy = S.balance >= t.price;
+        const needMore = canBuy ? '' : `<div class="need-badge">Need $${(t.price - S.balance).toFixed(2)} more</div>`;
+        return `<div class="item-card${selectedId===t.id?' selected':''}" data-id="${t.id}">
+          <div class="emoji">${t.emoji}</div>
+          <div class="info">
+            <div class="name">${esc(t.name)}</div>
+            <div class="price cost">$${t.price.toFixed(2)}</div>
+          </div>
+          ${needMore}
+        </div>`;
+      }).join('');
+      if (bought.length) {
+        html += '<div style="text-align:center;font-size:.75rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:12px 0 4px">Purchased</div>';
+        html += bought.map(t =>
+          `<div class="item-card bought">
+            <div class="emoji">${t.emoji}</div>
+            <div class="info"><div class="name">${esc(t.name)}</div><div class="price cost">$${t.price.toFixed(2)}</div></div>
+            <div class="bought-badge">BOUGHT</div>
+          </div>`
+        ).join('');
+      }
+      ls.innerHTML = html;
+    }
+  }
+
+  // Click handlers for items
+  ls.querySelectorAll('.item-card:not(.bought)').forEach(el => {
+    el.addEventListener('click', () => {
+      selectedId = selectedId === el.dataset.id ? null : el.dataset.id;
+      render();
+    });
+  });
+
+  // Scan button
+  updateScanBtn();
+
+  // Cards
+  const bar = $('cardsBar');
+  const cids = Object.keys(S.cards);
+  bar.innerHTML = cids.length ? cids.map(id => {
+    const c = S.cards[id];
+    return `<div class="card-pip" data-card="${id}"><span class="av">${c.avatar}</span><span class="cn">${c.name}</span></div>`;
+  }).join('') : '';
+}
+
+function updateScanBtn() {
+  const btn = $('scanBtn');
+  const hint = $('noNfcHint');
+
+  if (scanning) {
+    btn.className = 'scan-btn scanning';
+    btn.innerHTML = '<span class="nfc-waves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 18c0-6 6-6 6-12"/><path d="M10 18c0-4 4-4 4-8"/><path d="M14 18c0-2 2-2 2-4"/></svg></span>Scanning...';
+    hint.style.display = 'none';
+    return;
+  }
+
+  if (!selectedId) {
+    btn.className = 'scan-btn disabled';
+    btn.textContent = mode === 'earn' ? 'Pick a chore above' : 'Pick a toy above';
+    hint.style.display = 'none';
+    return;
+  }
+
+  if (mode === 'earn') {
+    const ch = S.chores.find(c => c.id === selectedId);
+    if (ch) {
+      btn.className = 'scan-btn earn-idle';
+      btn.textContent = hasNfc ? `Scan to Earn $${ch.reward.toFixed(2)}!` : `Earn $${ch.reward.toFixed(2)}!`;
+    }
+  } else {
+    const toy = S.store.find(t => t.id === selectedId);
+    if (toy) {
+      if (S.balance >= toy.price) {
+        btn.className = 'scan-btn shop-idle';
+        btn.textContent = hasNfc ? `Scan to Buy!` : `Buy for $${toy.price.toFixed(2)}!`;
+      } else {
+        btn.className = 'scan-btn disabled';
+        btn.textContent = `Need $${(toy.price - S.balance).toFixed(2)} more`;
+      }
+    }
+  }
+  hint.style.display = hasNfc ? 'none' : 'block';
+  hint.textContent = hasNfc ? '' : 'No NFC? Tap here to confirm';
+}
+
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+// ═══════════════════════════════════════
+// MODE SWITCHING
+// ═══════════════════════════════════════
+function setMode(m) {
+  mode = m; selectedId = null;
+  $('earnModeBtn').className = 'mode-btn' + (m === 'earn' ? ' a-earn' : '');
+  $('shopModeBtn').className = 'mode-btn' + (m === 'shop' ? ' a-shop' : '');
+  $('status').textContent = '';
+  $('status').className = 'status';
+  render();
+}
+
+$('earnModeBtn').addEventListener('click', () => { if (!scanning) setMode('earn'); });
+$('shopModeBtn').addEventListener('click', () => { if (!scanning) setMode('shop'); });
+
+// ═══════════════════════════════════════
+// NFC + TRANSACTION
+// ═══════════════════════════════════════
+async function startScan() {
+  if (scanning || !selectedId) return;
+
+  if (mode === 'shop') {
+    const toy = S.store.find(t => t.id === selectedId);
+    if (!toy || S.balance < toy.price) return;
+  }
+
+  if (!hasNfc) {
+    // Fallback: just process immediately
+    processTransaction(null);
+    return;
+  }
+
+  scanning = true;
+  updateScanBtn();
+  $('status').textContent = 'Tap your card to the back of the phone...';
+  $('status').className = 'status';
+  vibrate(50);
+
+  try {
+    const ndef = new NDEFReader();
+    abortCtrl = new AbortController();
+    await ndef.scan({ signal: abortCtrl.signal });
+
+    ndef.addEventListener('reading', (ev) => {
+      if (abortCtrl) abortCtrl.abort();
+      scanning = false;
+      processTransaction(ev.serialNumber);
+    }, { signal: abortCtrl.signal });
+
+    ndef.addEventListener('readingerror', () => {
+      $('status').textContent = 'Could not read card. Try again!';
+      $('status').className = 'status error';
+      vibrate([100,50,100]);
+    }, { signal: abortCtrl.signal });
+
+  } catch (err) {
+    scanning = false; updateScanBtn();
+    if (err.name === 'AbortError') return;
+    $('status').textContent = err.name === 'NotAllowedError' ? 'NFC permission denied.' : 'NFC error: ' + err.message;
+    $('status').className = 'status error';
+    vibrate(200);
+  }
+}
+
+function processTransaction(serial) {
+  const card = serial !== null ? touchCard(serial) : null;
+  const prefix = card ? card.avatar + ' ' : '';
+
+  if (mode === 'earn') {
+    const ch = S.chores.find(c => c.id === selectedId);
+    if (!ch) return;
+
+    const ev = pickEvent(CHORE_EVENTS);
+    let reward = ch.reward;
+    if (ev.type === 'super') reward = Math.round(reward * 200) / 100;
+    else if (ev.type === 'tip') reward = Math.round((reward + .5 + Math.random() * 1.5) * 100) / 100;
+    else if (ev.type === 'jackpot') reward = Math.round((reward + 2 + Math.random() * 3) * 100) / 100;
+
+    S.balance = Math.round((S.balance + reward) * 100) / 100;
+    save();
+
+    if (ev.type !== 'normal') showBanner(ev.label, ev.cls);
+
+    $('balSub').textContent = `${prefix}${ch.name} — +$${reward.toFixed(2)}`;
+    $('balSub').className = 'bal-sub tx-earn';
+    $('balAmt').className = 'bal-amt pop';
+    setTimeout(() => $('balAmt').className = 'bal-amt', 400);
+
+    playEarnSound();
+    burst(['#00d474','#00cec9','#ffc947','#55efc4','#81ecec']);
+    vibrate([30,20,30,20,60]);
+    $('status').textContent = 'Great job!';
+    $('status').className = 'status success';
+
+  } else {
+    const toy = S.store.find(t => t.id === selectedId);
+    if (!toy || S.balance < toy.price) return;
+
+    S.balance = Math.round((S.balance - toy.price) * 100) / 100;
+    if (S.balance < 0) S.balance = 0;
+    toy.bought = true;
+    S.orders.push({ id: uid(), emoji: toy.emoji, name: toy.name, price: toy.price, date: new Date().toLocaleDateString(), fulfilled: false });
+    save();
+
+    $('balSub').textContent = `${prefix}Bought ${toy.name}!`;
+    $('balSub').className = 'bal-sub tx-spend';
+    $('balAmt').className = 'bal-amt pop spend';
+    setTimeout(() => $('balAmt').className = 'bal-amt', 400);
+
+    playChaChing();
+    burst();
+    vibrate([50,30,80]);
+    $('status').textContent = 'Purchase complete!';
+    $('status').className = 'status success';
+  }
+
+  selectedId = null;
+  render();
+
+  // Highlight card
+  if (card) {
+    const pip = document.querySelector(`[data-card="${card.id}"]`);
+    if (pip) { pip.classList.add('glow'); setTimeout(() => pip.classList.remove('glow'), 2500); }
+  }
+
+  setTimeout(() => {
+    if (!scanning) { $('status').textContent = ''; $('status').className = 'status'; }
+  }, 3000);
+}
+
+$('scanBtn').addEventListener('click', startScan);
+$('noNfcHint').addEventListener('click', () => {
+  if (!scanning && selectedId) processTransaction(null);
+});
+
+// ═══════════════════════════════════════
+// SETTINGS MODAL
+// ═══════════════════════════════════════
+function openSettings() {
+  renderSettings();
+  $('settingsModal').classList.add('open');
+}
+function closeSettings() {
+  $('settingsModal').classList.remove('open');
+  render();
+}
+
+$('openSettings').addEventListener('click', openSettings);
+$('closeSettings').addEventListener('click', closeSettings);
+$('settingsModal').addEventListener('click', (e) => { if (e.target === $('settingsModal')) closeSettings(); });
+
+function renderSettings() {
+  $('settingsBal').textContent = '$' + S.balance.toFixed(2);
+
+  // Chores
+  $('settingsChores').innerHTML = S.chores.length ? S.chores.map(c =>
+    `<div class="s-item">
+      <div class="s-emoji">${c.emoji}</div>
+      <div class="s-info"><div class="s-name">${esc(c.name)}</div><div class="s-val">+$${c.reward.toFixed(2)}</div></div>
+      <div class="s-actions">
+        <button class="s-act-btn" onclick="openForm('chore','${c.id}')">✏️</button>
+        <button class="s-act-btn" onclick="deleteItem('chore','${c.id}')">🗑️</button>
+      </div>
+    </div>`
+  ).join('') : '<div style="color:var(--muted);font-size:.85rem;padding:8px 0;text-align:center">No chores yet</div>';
+
+  // Store
+  $('settingsStore').innerHTML = S.store.length ? S.store.map(t =>
+    `<div class="s-item">
+      <div class="s-emoji">${t.emoji}</div>
+      <div class="s-info"><div class="s-name">${esc(t.name)}${t.bought?' ✓':''}</div><div class="s-val cost-val">$${t.price.toFixed(2)}</div></div>
+      <div class="s-actions">
+        <button class="s-act-btn" onclick="openForm('store','${t.id}')">✏️</button>
+        <button class="s-act-btn" onclick="deleteItem('store','${t.id}')">🗑️</button>
+      </div>
+    </div>`
+  ).join('') : '<div style="color:var(--muted);font-size:.85rem;padding:8px 0;text-align:center">No toys yet</div>';
+
+  // Orders
+  $('settingsOrders').innerHTML = S.orders.length ? S.orders.map(o =>
+    `<div class="order-item">
+      <div class="s-emoji">${o.emoji}</div>
+      <div class="o-info"><div class="o-name">${esc(o.name)}</div><div class="o-detail">$${o.price.toFixed(2)} · ${o.date}</div></div>
+      <button class="fulfill-btn ${o.fulfilled?'done':'pending'}" onclick="toggleFulfill('${o.id}')">${o.fulfilled?'Ordered ✓':'To Order'}</button>
+    </div>`
+  ).join('') : '<div style="color:var(--muted);font-size:.85rem;padding:8px 0;text-align:center">No purchases yet</div>';
+}
+
+window.adjustBal = function(amt) {
+  S.balance = Math.max(0, Math.round((S.balance + amt) * 100) / 100);
+  save();
+  $('settingsBal').textContent = '$' + S.balance.toFixed(2);
+};
+
+window.promptSetBal = function() {
+  const v = prompt('Set balance to:', S.balance.toFixed(2));
+  if (v === null) return;
+  const n = parseFloat(v);
+  if (!isNaN(n) && n >= 0) { S.balance = Math.round(n * 100) / 100; save(); $('settingsBal').textContent = '$' + S.balance.toFixed(2); }
+};
+
+window.deleteItem = function(type, id) {
+  if (type === 'chore') S.chores = S.chores.filter(c => c.id !== id);
+  else S.store = S.store.filter(t => t.id !== id);
+  save();
+  renderSettings();
+};
+
+window.toggleFulfill = function(id) {
+  const o = S.orders.find(x => x.id === id);
+  if (o) { o.fulfilled = !o.fulfilled; save(); renderSettings(); }
+};
+
+// ═══════════════════════════════════════
+// FORM MODAL
+// ═══════════════════════════════════════
+const CHORE_EMOJIS = ['🧸','🛏️','🍽️','🐕','🪥','🧺','🌱','🗑️','📚','🧽','👕','🧹','🪣','🐈','🐟','🌻','🚰','🎨'];
+const STORE_EMOJIS = ['🏎️','🧸','🎮','🎨','🚀','🦕','🤖','🏀','⚽','🎸','🧩','🎲','🪁','🎪','🦖','🎭','🎯','🪀'];
+
+window.openForm = function(type, id) {
+  formType = type;
+  editingId = id || null;
+  pickedEmoji = '';
+
+  const emojis = type === 'chore' ? CHORE_EMOJIS : STORE_EMOJIS;
+  $('emojiGrid').innerHTML = emojis.map(e => `<button class="emoji-opt" type="button" data-e="${e}">${e}</button>`).join('');
+  $('emojiGrid').querySelectorAll('.emoji-opt').forEach(btn => {
+    btn.addEventListener('click', () => {
+      $('emojiGrid').querySelectorAll('.emoji-opt').forEach(b => b.classList.remove('picked'));
+      btn.classList.add('picked');
+      pickedEmoji = btn.dataset.e;
+    });
+  });
+
+  if (type === 'chore') {
+    $('formTitle').textContent = id ? 'Edit Chore' : 'Add Chore';
+    $('formAmtLabel').textContent = 'Reward ($)';
+  } else {
+    $('formTitle').textContent = id ? 'Edit Toy' : 'Add Toy';
+    $('formAmtLabel').textContent = 'Price ($)';
+  }
+
+  // Pre-fill if editing
+  if (id) {
+    const item = type === 'chore' ? S.chores.find(c => c.id === id) : S.store.find(t => t.id === id);
+    if (item) {
+      pickedEmoji = item.emoji;
+      $('formName').value = item.name;
+      $('formAmt').value = (item.reward || item.price).toFixed(2);
+      const match = $('emojiGrid').querySelector(`[data-e="${item.emoji}"]`);
+      if (match) match.classList.add('picked');
+    }
+    $('formActions').innerHTML =
+      '<button class="form-btn cancel" type="button" onclick="closeForm()">Cancel</button>' +
+      '<button class="form-btn delete" type="button" onclick="deleteFromForm()">Delete</button>' +
+      '<button class="form-btn save" type="button" onclick="saveForm()">Save</button>';
+  } else {
+    $('formName').value = '';
+    $('formAmt').value = '';
+    $('formActions').innerHTML =
+      '<button class="form-btn cancel" type="button" onclick="closeForm()">Cancel</button>' +
+      '<button class="form-btn save" type="button" onclick="saveForm()">Save</button>';
+  }
+
+  $('formModal').classList.add('open');
+  setTimeout(() => $('formName').focus(), 350);
+};
+
+window.closeForm = function() {
+  $('formModal').classList.remove('open');
+};
+
+window.deleteFromForm = function() {
+  if (editingId) {
+    if (formType === 'chore') S.chores = S.chores.filter(c => c.id !== editingId);
+    else S.store = S.store.filter(t => t.id !== editingId);
+    save();
+  }
+  closeForm();
+  renderSettings();
+};
+
+window.saveForm = function() {
+  const name = $('formName').value.trim();
+  const amt = parseFloat($('formAmt').value);
+  if (!name) { $('formName').style.borderColor = 'var(--accent)'; return; }
+  if (isNaN(amt) || amt <= 0) { $('formAmt').style.borderColor = 'var(--accent)'; return; }
+  const emoji = pickedEmoji || (formType === 'chore' ? '⭐' : '🎁');
+
+  if (formType === 'chore') {
+    if (editingId) {
+      const c = S.chores.find(x => x.id === editingId);
+      if (c) { c.emoji = emoji; c.name = name; c.reward = Math.round(amt * 100) / 100; }
+    } else {
+      S.chores.push({ id: uid(), emoji, name, reward: Math.round(amt * 100) / 100 });
+    }
+  } else {
+    if (editingId) {
+      const t = S.store.find(x => x.id === editingId);
+      if (t) { t.emoji = emoji; t.name = name; t.price = Math.round(amt * 100) / 100; }
+    } else {
+      S.store.push({ id: uid(), emoji, name, price: Math.round(amt * 100) / 100, bought: false });
+    }
+  }
+
+  save();
+  closeForm();
+  renderSettings();
+};
+
+$('closeForm').addEventListener('click', closeForm);
+$('formModal').addEventListener('click', (e) => { if (e.target === $('formModal')) closeForm(); });
+
+// Reset border color on input focus
+$('formName').addEventListener('focus', () => { $('formName').style.borderColor = ''; });
+$('formAmt').addEventListener('focus', () => { $('formAmt').style.borderColor = ''; });
+
+// ═══════════════════════════════════════
+// INIT
+// ═══════════════════════════════════════
+render();
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
+</script>
+</body>
+</html>

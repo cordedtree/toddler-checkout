@@ -11,913 +11,1234 @@
 <title>Toddler Checkout</title>
 <style>
 *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-
 :root {
-  --bg: #1a1a2e;
-  --card: #16213e;
-  --card2: #1c2a4a;
-  --accent: #e94560;
-  --green: #00d474;
-  --gold: #ffc947;
-  --blue: #0984e3;
-  --purple: #6c5ce7;
-  --text: #eaeaea;
-  --muted: #8892a4;
-  --dim: #3d4f6f;
-  --r: 18px;
+  --bg: #1a1a2e; --card: #16213e; --card2: #1c2a4a; --accent: #e94560;
+  --green: #00d474; --gold: #ffc947; --blue: #0984e3; --purple: #6c5ce7;
+  --text: #eaeaea; --muted: #8892a4; --dim: #3d4f6f; --r: 18px;
 }
-
-body {
-  font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
-  background: var(--bg);
-  color: var(--text);
-  min-height: 100dvh;
-  padding: 16px 16px 32px;
-  -webkit-tap-highlight-color: transparent;
-  user-select: none;
-  overflow-x: hidden;
-}
-
-.bg-shape { position: fixed; border-radius: 50%; opacity: .06; pointer-events: none; animation: float 8s ease-in-out infinite; }
+body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100dvh; padding: 0 0 32px; -webkit-tap-highlight-color: transparent; user-select: none; overflow-x: hidden; }
+.bg-shape { position: fixed; border-radius: 50%; opacity: .06; pointer-events: none; animation: bfloat 8s ease-in-out infinite; }
 .bg-shape:nth-child(1) { width: 200px; height: 200px; background: var(--accent); top: -60px; left: -40px; }
 .bg-shape:nth-child(2) { width: 150px; height: 150px; background: var(--gold); bottom: -30px; right: -30px; animation-delay: -3s; }
 .bg-shape:nth-child(3) { width: 100px; height: 100px; background: var(--green); top: 40%; right: -20px; animation-delay: -5s; }
-@keyframes float { 0%,100% { transform: translateY(0) scale(1); } 50% { transform: translateY(-20px) scale(1.05); } }
-
+@keyframes bfloat { 0%,100%{transform:translateY(0) scale(1)} 50%{transform:translateY(-20px) scale(1.05)} }
 #confetti { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 50; }
 
-.event-banner {
-  position: fixed; top: 0; left: 0; right: 0; text-align: center;
-  padding: 14px 16px; font-size: 1.1rem; font-weight: 800; color: white;
-  z-index: 60; transform: translateY(-100%); transition: transform .35s ease;
-}
-.event-banner.show { transform: translateY(0); }
-.event-banner.sale { background: linear-gradient(135deg, var(--gold), #e17055); }
-.event-banner.bonus { background: linear-gradient(135deg, var(--green), #00cec9); }
-.event-banner.jackpot { background: linear-gradient(135deg, var(--purple), var(--accent)); }
+/* Event banner */
+.ev-banner { position: fixed; top: 0; left: 0; right: 0; text-align: center; padding: 14px 16px; font-size: 1.1rem; font-weight: 800; color: #fff; z-index: 60; transform: translateY(-100%); transition: transform .35s ease; }
+.ev-banner.show { transform: translateY(0); }
+.ev-banner.bonus { background: linear-gradient(135deg, var(--green), #00cec9); }
+.ev-banner.jackpot { background: linear-gradient(135deg, var(--purple), var(--accent)); }
+.ev-banner.levelup { background: linear-gradient(135deg, var(--gold), #e17055); }
 
-/* ── App container ── */
-.app { max-width: 420px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; position: relative; z-index: 1; }
+/* Receipt */
+.receipt { position: fixed; top: 0; left: 50%; width: 300px; margin-left: -150px; background: #faf6ee; color: #333; border-radius: 0 0 14px 14px; padding: 18px 22px 20px; box-shadow: 0 8px 30px rgba(0,0,0,.35); z-index: 55; font-family: 'Courier New', monospace; transform: translateY(-110%); transition: transform .4s cubic-bezier(.34,1.56,.64,1); text-align: center; }
+.receipt.show { transform: translateY(0); }
+.receipt .r-line { border-top: 2px dashed #ccc; margin: 8px 0; }
+.receipt .r-store { font-size: .75rem; font-weight: 700; letter-spacing: 2px; color: #999; }
+.receipt .r-emoji { font-size: 2rem; margin: 6px 0 2px; }
+.receipt .r-name { font-size: 1rem; font-weight: 700; }
+.receipt .r-amt { font-size: 1.4rem; font-weight: 800; margin: 4px 0; }
+.receipt .r-amt.pos { color: #0a8754; }
+.receipt .r-amt.neg { color: #c0392b; }
+.receipt .r-bal { font-size: .8rem; color: #777; }
+.receipt .r-extra { font-size: .8rem; color: #999; margin-top: 4px; }
+
+/* Install banner */
+.install-banner { position: fixed; top: 0; left: 0; right: 0; z-index: 45; background: var(--card); padding: 12px 16px; display: flex; align-items: center; gap: 10px; box-shadow: 0 4px 16px rgba(0,0,0,.3); }
+.install-banner .ib-text { flex: 1; font-size: .85rem; color: var(--text); }
+.install-banner .ib-btn { padding: 8px 14px; border: none; border-radius: 10px; font-size: .8rem; font-weight: 700; cursor: pointer; }
+.install-banner .ib-install { background: var(--blue); color: #fff; }
+.install-banner .ib-dismiss { background: transparent; color: var(--muted); }
+
+/* ── App ── */
+.app { max-width: 420px; margin: 0 auto; padding: 16px 16px 0; display: flex; flex-direction: column; gap: 14px; position: relative; z-index: 1; }
+
+/* Profiles bar */
+.profiles-bar { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 2px; scrollbar-width: none; }
+.profiles-bar::-webkit-scrollbar { display: none; }
+.prof-pill { display: flex; align-items: center; gap: 5px; padding: 8px 14px; border-radius: 20px; border: 2px solid var(--dim); background: transparent; color: var(--muted); font-size: .85rem; font-weight: 600; cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: all .2s; }
+.prof-pill.active { border-color: var(--blue); background: rgba(9,132,227,.12); color: var(--text); }
+.prof-pill .pav { font-size: 1.1rem; }
+.prof-add { border-style: dashed; }
 
 /* Header */
 .header { display: flex; align-items: center; justify-content: space-between; }
 .store-name { font-size: 1rem; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
-.gear-btn { background: none; border: none; font-size: 1.5rem; cursor: pointer; padding: 8px; color: var(--muted); transition: color .2s; }
-.gear-btn:active { color: var(--gold); }
+.gear-btn { background: none; border: none; font-size: 1.4rem; cursor: pointer; padding: 8px; color: var(--muted); }
 
 /* Mode toggle */
 .mode-toggle { display: flex; background: var(--card); border-radius: var(--r); padding: 4px; gap: 4px; }
-.mode-btn { flex: 1; padding: 13px 8px; border: none; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all .25s; background: transparent; color: var(--muted); }
+.mode-btn { flex: 1; padding: 12px 8px; border: none; border-radius: 14px; font-size: 1rem; font-weight: 700; cursor: pointer; transition: all .25s; background: transparent; color: var(--muted); }
 .mode-btn.a-earn { background: linear-gradient(135deg, var(--green), #00b894); color: #fff; box-shadow: 0 4px 12px rgba(0,212,116,.3); }
 .mode-btn.a-shop { background: linear-gradient(135deg, var(--accent), #c0392b); color: #fff; box-shadow: 0 4px 12px rgba(233,69,96,.3); }
 
 /* Balance card */
-.bal-card { width: 100%; background: var(--card); border-radius: var(--r); padding: 24px 20px 18px; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.25); position: relative; overflow: hidden; }
+.bal-card { width: 100%; background: var(--card); border-radius: var(--r); padding: 22px 20px 16px; text-align: center; box-shadow: 0 6px 24px rgba(0,0,0,.25); position: relative; overflow: hidden; }
 .bal-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 4px; background: linear-gradient(90deg, var(--accent), var(--gold), var(--green)); }
-.bal-label { font-size: .75rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
-.bal-amt { font-size: 3.2rem; font-weight: 800; line-height: 1; color: var(--green); transition: color .3s; font-variant-numeric: tabular-nums; }
+.bal-label { font-size: .72rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 2px; }
+.bal-amt { font-size: 3rem; font-weight: 800; line-height: 1.1; color: var(--green); transition: color .3s; font-variant-numeric: tabular-nums; }
 .bal-amt.pop { animation: pop .4s ease; }
 .bal-amt.spend { color: var(--gold); }
 .bal-amt.empty { color: var(--accent); }
-@keyframes pop { 0% { transform: scale(1); } 30% { transform: scale(1.12); } 100% { transform: scale(1); } }
-.bal-sub { font-size: .85rem; color: var(--muted); margin-top: 8px; min-height: 1.3em; }
+@keyframes pop { 0%{transform:scale(1)} 30%{transform:scale(1.12)} 100%{transform:scale(1)} }
+.lev-streak { display: flex; justify-content: center; gap: 12px; margin-top: 8px; flex-wrap: wrap; }
+.ls-badge { font-size: .78rem; font-weight: 700; padding: 3px 10px; border-radius: 10px; }
+.ls-level { background: rgba(255,201,71,.12); color: var(--gold); }
+.ls-streak { background: rgba(233,69,96,.12); color: var(--accent); }
+.ls-streak.on { background: rgba(233,69,96,.2); }
+.bal-sub { font-size: .82rem; color: var(--muted); margin-top: 6px; min-height: 1.2em; }
 .bal-sub.tx-earn { color: var(--green); animation: fadeUp .4s ease; }
 .bal-sub.tx-spend { color: var(--gold); animation: fadeUp .4s ease; }
-@keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes fadeUp { from{opacity:0;transform:translateY(6px)} to{opacity:1;transform:translateY(0)} }
 
 /* Item list */
 .list-section { display: flex; flex-direction: column; gap: 8px; }
-.list-empty { text-align: center; padding: 24px 16px; color: var(--muted); font-size: .9rem; font-style: italic; background: var(--card); border-radius: var(--r); }
+.list-empty { text-align: center; padding: 22px 16px; color: var(--muted); font-size: .88rem; font-style: italic; background: var(--card); border-radius: var(--r); }
 
-.item-card {
-  display: flex; align-items: center; gap: 12px;
-  background: var(--card); border-radius: var(--r); padding: 14px 16px;
-  border: 2px solid transparent; cursor: pointer; transition: all .2s;
-}
+.item-card { display: flex; align-items: center; gap: 12px; background: var(--card); border-radius: var(--r); padding: 12px 14px; border: 2px solid transparent; cursor: pointer; transition: all .2s; position: relative; }
 .item-card:active { transform: scale(.97); }
 .item-card.selected { border-color: var(--blue); background: var(--card2); }
-.item-card.bought { opacity: .55; cursor: default; }
-.item-card .emoji { font-size: 1.8rem; flex-shrink: 0; width: 44px; text-align: center; }
+.item-card.bought { opacity: .5; cursor: default; }
+.item-card.cooldown { opacity: .5; cursor: default; }
+.item-card .emoji { font-size: 1.7rem; flex-shrink: 0; width: 42px; text-align: center; }
+.item-card .item-photo { width: 42px; height: 42px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
 .item-card .info { flex: 1; min-width: 0; }
-.item-card .name { font-size: 1rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.item-card .price { font-size: .9rem; font-weight: 700; }
+.item-card .name { font-size: .95rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.item-card .price { font-size: .85rem; font-weight: 700; }
 .item-card .price.earn { color: var(--green); }
 .item-card .price.cost { color: var(--gold); }
-.item-card .bought-badge { font-size: .7rem; font-weight: 700; background: var(--green); color: #000; padding: 3px 8px; border-radius: 8px; white-space: nowrap; }
-.item-card .need-badge { font-size: .7rem; font-weight: 600; color: var(--accent); white-space: nowrap; }
+.item-card .badges { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 2px; }
+.item-card .badge { font-size: .65rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; }
+.badge-daily { background: rgba(9,132,227,.15); color: var(--blue); }
+.badge-weekly { background: rgba(108,92,231,.15); color: var(--purple); }
+.badge-done { background: rgba(136,146,164,.1); color: var(--muted); }
+.badge-bought { background: rgba(0,212,116,.15); color: var(--green); }
+
+/* Progress bar for savings goals */
+.progress-wrap { width: 100%; display: flex; flex-direction: column; gap: 3px; align-self: stretch; min-width: 0; }
+.progress-bar { width: 100%; height: 6px; background: rgba(255,255,255,.06); border-radius: 3px; overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 3px; transition: width .4s ease; }
+.progress-fill.low { background: var(--accent); }
+.progress-fill.mid { background: var(--gold); }
+.progress-fill.high { background: var(--green); }
+.progress-text { font-size: .7rem; color: var(--muted); }
+.progress-text.can-buy { color: var(--green); font-weight: 700; }
+
+.rt-col { display: flex; flex-direction: column; flex: 1; min-width: 0; }
 
 /* Scan area */
 .scan-area { display: flex; flex-direction: column; align-items: center; gap: 8px; }
-
-.scan-btn {
-  width: 100%; padding: 20px 24px; font-size: 1.3rem; font-weight: 800;
-  border: none; border-radius: var(--r); cursor: pointer; color: #fff;
-  transition: all .3s; -webkit-tap-highlight-color: transparent;
-}
+.scan-btn { width: 100%; padding: 20px 24px; font-size: 1.25rem; font-weight: 800; border: none; border-radius: var(--r); cursor: pointer; color: #fff; transition: all .3s; }
 .scan-btn.earn-idle { background: linear-gradient(135deg, var(--green), #00b894); box-shadow: 0 6px 20px rgba(0,212,116,.35); }
 .scan-btn.shop-idle { background: linear-gradient(135deg, var(--accent), #c0392b); box-shadow: 0 6px 20px rgba(233,69,96,.35); }
 .scan-btn.scanning { background: linear-gradient(135deg, var(--blue), var(--purple)); box-shadow: 0 6px 20px rgba(9,132,227,.4); animation: pulse-glow 1.5s ease-in-out infinite; }
 .scan-btn.disabled { background: #2d3436; color: #636e72; cursor: default; box-shadow: none; }
 .scan-btn:active:not(.scanning):not(.disabled) { transform: scale(.96); }
-@keyframes pulse-glow { 0%,100% { box-shadow: 0 6px 20px rgba(9,132,227,.4); } 50% { box-shadow: 0 6px 36px rgba(108,92,231,.6); } }
-
+@keyframes pulse-glow { 0%,100%{box-shadow:0 6px 20px rgba(9,132,227,.4)} 50%{box-shadow:0 6px 36px rgba(108,92,231,.6)} }
 .nfc-waves { display: inline-block; width: 24px; height: 24px; vertical-align: middle; margin-right: 8px; }
 .nfc-waves svg { animation: nfc-ping 1.2s ease-in-out infinite; }
-@keyframes nfc-ping { 0%,100% { opacity: 1; } 50% { opacity: .4; } }
-
-.no-nfc-hint { font-size: .8rem; color: var(--dim); cursor: pointer; }
-.no-nfc-hint:active { color: var(--muted); }
-
-.status { font-size: .9rem; text-align: center; color: var(--muted); min-height: 1.3em; line-height: 1.4; }
+@keyframes nfc-ping { 0%,100%{opacity:1} 50%{opacity:.4} }
+.status { font-size: .88rem; text-align: center; color: var(--muted); min-height: 1.2em; }
 .status.error { color: var(--accent); }
 .status.success { color: var(--green); font-weight: 600; }
 
 /* Cards */
 .cards-bar { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; }
-.card-pip { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.05); padding: 6px 10px; border-radius: 10px; font-size: .8rem; border: 1px solid rgba(255,255,255,.06); transition: all .2s; }
-.card-pip .av { font-size: 1.1rem; }
+.card-pip { display: flex; align-items: center; gap: 4px; background: rgba(255,255,255,.05); padding: 5px 9px; border-radius: 10px; font-size: .78rem; border: 1px solid rgba(255,255,255,.06); }
+.card-pip .av { font-size: 1rem; }
 .card-pip .cn { font-weight: 600; }
 .card-pip.glow { border-color: var(--gold); box-shadow: 0 0 10px rgba(255,201,71,.2); }
 
-/* ── Modal overlay ── */
-.modal-overlay {
-  position: fixed; inset: 0; background: rgba(0,0,0,.6); z-index: 100;
-  display: flex; align-items: flex-end; justify-content: center;
-  opacity: 0; pointer-events: none; transition: opacity .25s;
-}
+/* ── Modals ── */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.55); z-index: 100; display: flex; align-items: flex-end; justify-content: center; opacity: 0; pointer-events: none; transition: opacity .25s; }
 .modal-overlay.open { opacity: 1; pointer-events: auto; }
-
-.modal-sheet {
-  width: 100%; max-width: 440px; max-height: 88dvh;
-  background: var(--bg); border-radius: 20px 20px 0 0;
-  padding: 20px 16px 32px; overflow-y: auto;
-  transform: translateY(100%); transition: transform .3s ease;
-}
+.modal-sheet { width: 100%; max-width: 440px; max-height: 90dvh; background: var(--bg); border-radius: 20px 20px 0 0; padding: 20px 16px 32px; overflow-y: auto; transform: translateY(100%); transition: transform .3s ease; }
 .modal-overlay.open .modal-sheet { transform: translateY(0); }
+/* Center modals (welcome, pin) */
+.modal-overlay.center { align-items: center; }
+.modal-overlay.center .modal-sheet { border-radius: 20px; max-height: 85dvh; margin: 0 16px; }
 
 .modal-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
 .modal-title { font-size: 1.1rem; font-weight: 800; }
 .modal-close { background: none; border: none; font-size: 1.6rem; color: var(--muted); cursor: pointer; padding: 4px 8px; }
 
-/* Settings sections */
-.s-section { margin-bottom: 20px; }
-.s-label { font-size: .75rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
-
-.bal-adjust { display: flex; gap: 8px; flex-wrap: wrap; }
-.ba-btn { padding: 10px 16px; border-radius: 12px; border: none; font-size: .9rem; font-weight: 700; cursor: pointer; transition: all .15s; }
+/* Settings */
+.s-section { margin-bottom: 18px; }
+.s-label { font-size: .72rem; font-weight: 600; letter-spacing: 2px; text-transform: uppercase; color: var(--muted); margin-bottom: 8px; }
+.bal-adjust { display: flex; gap: 6px; flex-wrap: wrap; }
+.ba-btn { padding: 9px 14px; border-radius: 12px; border: none; font-size: .85rem; font-weight: 700; cursor: pointer; transition: all .15s; }
 .ba-btn:active { transform: scale(.94); }
 .ba-btn.plus { background: rgba(0,212,116,.15); color: var(--green); }
 .ba-btn.minus { background: rgba(233,69,96,.15); color: var(--accent); }
 .ba-btn.set { background: rgba(255,201,71,.15); color: var(--gold); }
-
-.s-list { display: flex; flex-direction: column; gap: 6px; }
-
-.s-item {
-  display: flex; align-items: center; gap: 10px;
-  background: var(--card); border-radius: 14px; padding: 12px 14px;
-}
-.s-item .s-emoji { font-size: 1.4rem; flex-shrink: 0; }
+.s-list { display: flex; flex-direction: column; gap: 5px; }
+.s-item { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 14px; padding: 11px 12px; }
+.s-item .s-emoji { font-size: 1.3rem; flex-shrink: 0; }
+.s-item .s-photo { width: 36px; height: 36px; border-radius: 8px; object-fit: cover; flex-shrink: 0; }
 .s-item .s-info { flex: 1; min-width: 0; }
-.s-item .s-name { font-size: .9rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.s-item .s-val { font-size: .8rem; color: var(--green); font-weight: 600; }
+.s-item .s-name { font-size: .85rem; font-weight: 700; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.s-item .s-val { font-size: .78rem; font-weight: 600; }
+.s-item .s-val.earn-val { color: var(--green); }
 .s-item .s-val.cost-val { color: var(--gold); }
-.s-item .s-actions { display: flex; gap: 4px; }
-.s-act-btn { background: none; border: none; font-size: 1.1rem; cursor: pointer; padding: 4px; opacity: .5; }
+.s-item .s-recur { font-size: .65rem; color: var(--blue); }
+.s-act-btn { background: none; border: none; font-size: 1rem; cursor: pointer; padding: 4px; opacity: .5; }
 .s-act-btn:active { opacity: 1; }
-
-.add-btn {
-  width: 100%; padding: 12px; border: 2px dashed var(--dim); border-radius: 14px;
-  background: none; color: var(--muted); font-size: .9rem; font-weight: 600; cursor: pointer;
-  transition: all .2s;
-}
+.add-btn { width: 100%; padding: 11px; border: 2px dashed var(--dim); border-radius: 14px; background: none; color: var(--muted); font-size: .85rem; font-weight: 600; cursor: pointer; margin-top: 6px; }
 .add-btn:active { border-color: var(--gold); color: var(--gold); }
 
-/* Orders list */
-.order-item {
-  display: flex; align-items: center; gap: 10px;
-  background: var(--card); border-radius: 14px; padding: 12px 14px;
-}
+/* Confirm method selector */
+.cm-row { display: flex; gap: 6px; }
+.cm-opt { flex: 1; padding: 10px 6px; border: 2px solid var(--dim); border-radius: 14px; background: transparent; color: var(--muted); font-size: .78rem; font-weight: 700; text-align: center; cursor: pointer; transition: all .2s; }
+.cm-opt.active { border-color: var(--blue); background: rgba(9,132,227,.12); color: var(--text); }
+.cm-opt.unavail { opacity: .35; cursor: default; }
+
+/* Orders */
+.order-item { display: flex; align-items: center; gap: 10px; background: var(--card); border-radius: 14px; padding: 11px 12px; }
 .order-item .o-info { flex: 1; }
-.order-item .o-name { font-size: .9rem; font-weight: 700; }
-.order-item .o-detail { font-size: .75rem; color: var(--muted); }
-.fulfill-btn {
-  padding: 8px 12px; border-radius: 10px; border: none;
-  font-size: .75rem; font-weight: 700; cursor: pointer; transition: all .15s;
-}
+.order-item .o-name { font-size: .85rem; font-weight: 700; }
+.order-item .o-detail { font-size: .72rem; color: var(--muted); }
+.fulfill-btn { padding: 7px 11px; border-radius: 10px; border: none; font-size: .72rem; font-weight: 700; cursor: pointer; }
 .fulfill-btn.pending { background: rgba(255,201,71,.15); color: var(--gold); }
 .fulfill-btn.done { background: rgba(0,212,116,.15); color: var(--green); }
-.fulfill-btn:active { transform: scale(.94); }
+
+/* Activity log */
+.log-list { max-height: 240px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+.log-entry { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: var(--card); border-radius: 10px; font-size: .8rem; }
+.log-entry .le-emoji { font-size: 1.1rem; flex-shrink: 0; }
+.log-entry .le-desc { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.log-entry .le-amt { font-weight: 700; white-space: nowrap; }
+.log-entry .le-amt.pos { color: var(--green); }
+.log-entry .le-amt.neg { color: var(--gold); }
+.log-entry .le-time { color: var(--dim); font-size: .7rem; white-space: nowrap; }
+
+/* PIN section in settings */
+.pin-row { display: flex; align-items: center; gap: 10px; }
+.pin-status { font-size: .85rem; color: var(--muted); flex: 1; }
+.pin-btn { padding: 9px 14px; border-radius: 12px; border: none; font-size: .85rem; font-weight: 700; cursor: pointer; background: rgba(9,132,227,.15); color: var(--blue); }
+.pin-btn:active { transform: scale(.94); }
+.pin-btn.danger { background: rgba(233,69,96,.15); color: var(--accent); }
+
+/* ── PIN modal ── */
+.pin-display { display: flex; justify-content: center; gap: 12px; margin: 20px 0; }
+.pin-dot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--dim); transition: all .15s; }
+.pin-dot.filled { background: var(--blue); border-color: var(--blue); }
+.pin-dot.wrong { background: var(--accent); border-color: var(--accent); animation: shake .4s ease; }
+@keyframes shake { 0%,100%{transform:translateX(0)} 25%{transform:translateX(-8px)} 75%{transform:translateX(8px)} }
+.pin-pad { display: grid; grid-template-columns: repeat(3,1fr); gap: 8px; max-width: 260px; margin: 0 auto; }
+.pin-key { padding: 16px; border: none; border-radius: 14px; background: var(--card); color: var(--text); font-size: 1.3rem; font-weight: 700; cursor: pointer; transition: all .1s; }
+.pin-key:active { background: var(--card2); transform: scale(.94); }
+.pin-key.empty { visibility: hidden; }
+.pin-subtitle { text-align: center; font-size: .85rem; color: var(--muted); margin-bottom: 8px; }
 
 /* ── Form modal ── */
-.form-group { margin-bottom: 14px; }
-.form-label { font-size: .75rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 6px; display: block; }
-
-.emoji-grid { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 6px; }
-.emoji-opt {
-  width: 42px; height: 42px; border-radius: 10px; border: 2px solid transparent;
-  background: var(--card); font-size: 1.3rem; cursor: pointer; display: flex;
-  align-items: center; justify-content: center; transition: all .15s;
-}
+.form-group { margin-bottom: 12px; }
+.form-label { font-size: .72rem; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); margin-bottom: 5px; display: block; }
+.emoji-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.emoji-opt { width: 40px; height: 40px; border-radius: 10px; border: 2px solid transparent; background: var(--card); font-size: 1.2rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
 .emoji-opt.picked { border-color: var(--blue); background: var(--card2); }
 .emoji-opt:active { transform: scale(.9); }
-
-.form-input {
-  width: 100%; padding: 14px 16px; border-radius: 14px; border: 2px solid var(--dim);
-  background: var(--card); color: var(--text); font-size: 1rem; font-weight: 600;
-  outline: none; transition: border-color .2s;
-}
+.form-input { width: 100%; padding: 13px 14px; border-radius: 14px; border: 2px solid var(--dim); background: var(--card); color: var(--text); font-size: 1rem; font-weight: 600; outline: none; transition: border-color .2s; }
 .form-input:focus { border-color: var(--blue); }
 .form-input::placeholder { color: var(--dim); font-weight: 400; }
-
-.form-actions { display: flex; gap: 10px; margin-top: 18px; }
-.form-btn {
-  flex: 1; padding: 14px; border: none; border-radius: 14px;
-  font-size: 1rem; font-weight: 700; cursor: pointer; transition: all .15s;
-}
+.form-row { display: flex; gap: 10px; }
+.form-row > * { flex: 1; }
+.form-actions { display: flex; gap: 8px; margin-top: 16px; }
+.form-btn { flex: 1; padding: 13px; border: none; border-radius: 14px; font-size: .95rem; font-weight: 700; cursor: pointer; transition: all .15s; }
 .form-btn:active { transform: scale(.96); }
 .form-btn.save { background: var(--blue); color: #fff; }
 .form-btn.cancel { background: var(--card); color: var(--muted); }
 .form-btn.delete { background: rgba(233,69,96,.15); color: var(--accent); }
+
+/* Photo upload */
+.photo-area { display: flex; align-items: center; gap: 10px; }
+.photo-preview { width: 56px; height: 56px; border-radius: 12px; object-fit: cover; display: none; }
+.photo-btn { padding: 10px 14px; border: 2px dashed var(--dim); border-radius: 12px; background: none; color: var(--muted); font-size: .85rem; font-weight: 600; cursor: pointer; }
+.photo-btn:active { border-color: var(--blue); color: var(--blue); }
+.photo-remove { background: none; border: none; color: var(--accent); font-size: .8rem; cursor: pointer; font-weight: 600; }
+
+/* Recurring toggle */
+.recur-opts { display: flex; gap: 6px; }
+.recur-opt { padding: 8px 14px; border: 2px solid var(--dim); border-radius: 12px; background: transparent; color: var(--muted); font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .2s; }
+.recur-opt.active { border-color: var(--blue); background: rgba(9,132,227,.12); color: var(--text); }
+
+/* Welcome modal */
+.welcome-content { text-align: center; padding: 10px 0; }
+.welcome-content h1 { font-size: 1.4rem; margin-bottom: 6px; }
+.welcome-content p { font-size: .9rem; color: var(--muted); margin-bottom: 16px; line-height: 1.4; }
+.welcome-content .big-emoji { font-size: 3rem; margin-bottom: 10px; }
+.avatar-grid { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; margin-bottom: 14px; }
+.avatar-opt { width: 48px; height: 48px; border-radius: 14px; border: 2px solid transparent; background: var(--card); font-size: 1.5rem; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all .15s; }
+.avatar-opt.picked { border-color: var(--blue); background: var(--card2); transform: scale(1.1); }
+.go-btn { width: 100%; padding: 16px; border: none; border-radius: var(--r); background: linear-gradient(135deg, var(--green), #00b894); color: #fff; font-size: 1.15rem; font-weight: 800; cursor: pointer; margin-top: 8px; }
+.go-btn:active { transform: scale(.96); }
+.go-btn:disabled { background: #2d3436; color: #636e72; cursor: default; }
 </style>
 </head>
 <body>
-
-<div class="bg-shape"></div>
-<div class="bg-shape"></div>
-<div class="bg-shape"></div>
+<div class="bg-shape"></div><div class="bg-shape"></div><div class="bg-shape"></div>
 <canvas id="confetti"></canvas>
-<div class="event-banner" id="eventBanner"></div>
+<div class="ev-banner" id="evBanner"></div>
+<div class="receipt" id="receipt">
+  <div class="r-line"></div><div class="r-store">TODDLER MART</div><div class="r-line"></div>
+  <div class="r-emoji" id="rEmoji"></div><div class="r-name" id="rName"></div>
+  <div class="r-amt" id="rAmt"></div><div class="r-bal" id="rBal"></div>
+  <div class="r-extra" id="rExtra"></div><div class="r-line"></div>
+</div>
+<div class="install-banner" id="installBanner" style="display:none">
+  <div class="ib-text">Add to Home Screen for the best experience</div>
+  <button class="ib-btn ib-install" id="ibInstall">Install</button>
+  <button class="ib-btn ib-dismiss" id="ibDismiss">Later</button>
+</div>
 
-<!-- ══════════ MAIN APP ══════════ -->
+<!-- ══ MAIN APP ══ -->
 <div class="app" id="app">
+  <div class="profiles-bar" id="profilesBar"></div>
   <div class="header">
     <div class="store-name">Toddler Mart</div>
     <button class="gear-btn" id="openSettings" type="button">⚙️</button>
   </div>
-
   <div class="mode-toggle">
     <button class="mode-btn a-earn" id="earnModeBtn" type="button">⭐ Earn</button>
     <button class="mode-btn" id="shopModeBtn" type="button">🛒 Shop</button>
   </div>
-
   <div class="bal-card">
     <div class="bal-label">My Balance</div>
     <div class="bal-amt" id="balAmt">$0.00</div>
+    <div class="lev-streak">
+      <span class="ls-badge ls-level" id="levelBadge"></span>
+      <span class="ls-badge ls-streak" id="streakBadge"></span>
+    </div>
     <div class="bal-sub" id="balSub"></div>
   </div>
-
   <div class="list-section" id="listSection"></div>
-
   <div class="scan-area">
-    <button class="scan-btn disabled" id="scanBtn" type="button">Select something above</button>
+    <button class="scan-btn disabled" id="scanBtn" type="button">Pick something above</button>
     <div class="status" id="status"></div>
-    <div class="no-nfc-hint" id="noNfcHint" style="display:none">No NFC? Tap here to confirm</div>
   </div>
-
   <div class="cards-bar" id="cardsBar"></div>
 </div>
 
-<!-- ══════════ SETTINGS MODAL ══════════ -->
+<!-- ══ WELCOME ══ -->
+<div class="modal-overlay center" id="welcomeModal">
+  <div class="modal-sheet" style="max-width:360px">
+    <div class="welcome-content">
+      <div class="big-emoji">🛒</div>
+      <h1>Welcome to Toddler Mart!</h1>
+      <p>Earn money by doing chores, then buy cool toys at the store!</p>
+      <div class="form-group" style="text-align:left">
+        <label class="form-label">What's your name?</label>
+        <input class="form-input" id="welName" type="text" placeholder="e.g. Alex" maxlength="20" autocomplete="off">
+      </div>
+      <div class="form-group" style="text-align:left">
+        <label class="form-label">Pick your avatar</label>
+        <div class="avatar-grid" id="welAvatars"></div>
+      </div>
+      <button class="go-btn" id="welGo" type="button" disabled>Let's Go!</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══ PIN ══ -->
+<div class="modal-overlay center" id="pinModal">
+  <div class="modal-sheet" style="max-width:340px">
+    <div class="modal-header">
+      <div class="modal-title" id="pinTitle">Enter PIN</div>
+      <button class="modal-close" id="pinCancel" type="button">&times;</button>
+    </div>
+    <div class="pin-subtitle" id="pinSubtitle"></div>
+    <div class="pin-display" id="pinDots"></div>
+    <div class="pin-pad" id="pinPad"></div>
+  </div>
+</div>
+
+<!-- ══ SETTINGS ══ -->
 <div class="modal-overlay" id="settingsModal">
   <div class="modal-sheet">
     <div class="modal-header">
       <div class="modal-title">Parent Zone</div>
       <button class="modal-close" id="closeSettings" type="button">&times;</button>
     </div>
-
+    <div class="s-section">
+      <div class="s-label">Profiles</div>
+      <div class="s-list" id="settingsProfiles"></div>
+      <button class="add-btn" id="addProfileBtn">+ Add Profile</button>
+    </div>
     <div class="s-section">
       <div class="s-label">Balance</div>
-      <div style="font-size:1.5rem;font-weight:800;margin-bottom:10px" id="settingsBal">$0.00</div>
-      <div class="bal-adjust">
-        <button class="ba-btn plus" onclick="adjustBal(1)">+$1</button>
-        <button class="ba-btn plus" onclick="adjustBal(5)">+$5</button>
-        <button class="ba-btn plus" onclick="adjustBal(10)">+$10</button>
-        <button class="ba-btn minus" onclick="adjustBal(-1)">-$1</button>
-        <button class="ba-btn minus" onclick="adjustBal(-5)">-$5</button>
-        <button class="ba-btn set" onclick="promptSetBal()">Set...</button>
-      </div>
+      <div style="font-size:1.4rem;font-weight:800;margin-bottom:8px" id="sBal">$0.00</div>
+      <div class="bal-adjust" id="balAdjust"></div>
     </div>
-
+    <div class="s-section">
+      <div class="s-label">Confirmation Method</div>
+      <div class="cm-row" id="cmRow"></div>
+    </div>
+    <div class="s-section">
+      <div class="s-label">PIN Lock</div>
+      <div class="pin-row" id="pinSection"></div>
+    </div>
     <div class="s-section">
       <div class="s-label">Chores</div>
-      <div class="s-list" id="settingsChores"></div>
-      <button class="add-btn" style="margin-top:8px" onclick="openForm('chore')">+ Add Chore</button>
+      <div class="s-list" id="sChores"></div>
+      <button class="add-btn" onclick="openForm('chore')">+ Add Chore</button>
     </div>
-
     <div class="s-section">
       <div class="s-label">Store</div>
-      <div class="s-list" id="settingsStore"></div>
-      <button class="add-btn" style="margin-top:8px" onclick="openForm('store')">+ Add Toy</button>
+      <div class="s-list" id="sStore"></div>
+      <button class="add-btn" onclick="openForm('store')">+ Add Toy</button>
     </div>
-
     <div class="s-section">
       <div class="s-label">To Order</div>
-      <div class="s-list" id="settingsOrders"></div>
+      <div class="s-list" id="sOrders"></div>
+    </div>
+    <div class="s-section">
+      <div class="s-label">Activity Log</div>
+      <div class="log-list" id="sLog"></div>
     </div>
   </div>
 </div>
 
-<!-- ══════════ FORM MODAL ══════════ -->
+<!-- ══ FORM ══ -->
 <div class="modal-overlay" id="formModal">
-  <div class="modal-sheet" style="max-height:75dvh">
+  <div class="modal-sheet" style="max-height:80dvh">
     <div class="modal-header">
-      <div class="modal-title" id="formTitle">Add Chore</div>
+      <div class="modal-title" id="fTitle">Add</div>
       <button class="modal-close" id="closeForm" type="button">&times;</button>
     </div>
-
-    <div class="form-group">
-      <label class="form-label">Icon</label>
-      <div class="emoji-grid" id="emojiGrid"></div>
+    <div class="form-group"><label class="form-label">Icon</label><div class="emoji-grid" id="fEmojis"></div></div>
+    <div class="form-group" id="fPhotoGroup" style="display:none">
+      <label class="form-label">Photo (optional)</label>
+      <div class="photo-area">
+        <img class="photo-preview" id="fPhotoPreview">
+        <button class="photo-btn" id="fPhotoBtn" type="button">📷 Add Photo</button>
+        <button class="photo-remove" id="fPhotoRemove" type="button" style="display:none">Remove</button>
+        <input type="file" id="fPhotoInput" accept="image/*" style="display:none">
+      </div>
     </div>
-
-    <div class="form-group">
-      <label class="form-label">Name</label>
-      <input class="form-input" id="formName" type="text" placeholder="e.g. Clean up toys" maxlength="40" autocomplete="off">
+    <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="fName" type="text" maxlength="40" autocomplete="off"></div>
+    <div class="form-row">
+      <div class="form-group"><label class="form-label" id="fAmtLabel">Amount ($)</label><input class="form-input" id="fAmt" type="number" inputmode="decimal" step="0.25" min="0.25" max="999"></div>
+      <div class="form-group" id="fRecurGroup" style="display:none"><label class="form-label">Repeats</label><div class="recur-opts" id="fRecurOpts"></div></div>
     </div>
+    <div class="form-actions" id="fActions"></div>
+  </div>
+</div>
 
-    <div class="form-group">
-      <label class="form-label" id="formAmtLabel">Reward ($)</label>
-      <input class="form-input" id="formAmt" type="number" inputmode="decimal" step="0.25" min="0.25" max="999" placeholder="1.50">
+<!-- ══ PROFILE FORM ══ -->
+<div class="modal-overlay center" id="profFormModal">
+  <div class="modal-sheet" style="max-width:360px">
+    <div class="modal-header">
+      <div class="modal-title" id="pfTitle">Add Profile</div>
+      <button class="modal-close" id="closeProfForm" type="button">&times;</button>
     </div>
-
-    <div class="form-actions" id="formActions"></div>
+    <div class="form-group"><label class="form-label">Name</label><input class="form-input" id="pfName" type="text" maxlength="20" autocomplete="off"></div>
+    <div class="form-group"><label class="form-label">Avatar</label><div class="avatar-grid" id="pfAvatars"></div></div>
+    <div class="form-actions" id="pfActions"></div>
   </div>
 </div>
 
 <script>
 // ═══════════════════════════════════════
+// HELPERS
+// ═══════════════════════════════════════
+const $ = id => document.getElementById(id);
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2,6); }
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function clamp(v,lo,hi) { return Math.max(lo,Math.min(hi,v)); }
+function rnd(a,b) { return Math.round((a + Math.random()*(b-a))*100)/100; }
+function vibrate(p) { navigator.vibrate && navigator.vibrate(p); }
+
+// ═══════════════════════════════════════
+// CONSTANTS
+// ═══════════════════════════════════════
+const PROFILE_AVATARS = ['🦸','🦊','🐶','🐱','🦄','🐻','🐰','🐼','🐯','🦁','🐸','🐮','🐵','🦋','🐢','🦖'];
+const CARD_AVATARS = ['🟡','🔵','🟢','🔴','🟣','🟠','⚪','💛','💙','💚','❤️','💜','🧡','🤍','💎','⭐'];
+const CARD_NAMES = ['Gold','Blue','Green','Red','Purple','Orange','White','Sunny','Ocean','Lime','Ruby','Grape','Amber','Pearl','Diamond','Star'];
+const CHORE_EMOJIS = ['🧸','🛏️','🍽️','🐕','🪥','🧺','🌱','🗑️','📚','🧽','👕','🧹','🪣','🐈','🐟','🌻','🚰','🎨'];
+const STORE_EMOJIS = ['🏎️','🧸','🎮','🎨','🚀','🦕','🤖','🏀','⚽','🎸','🧩','🎲','🪁','🎪','🦖','🎭','🎯','🪀'];
+const LEVELS = [
+  { min:0,   name:'Helper',        icon:'⭐' },
+  { min:5,   name:'Super Helper',   icon:'🌟' },
+  { min:15,  name:'Chore Champ',    icon:'🏆' },
+  { min:30,  name:'Money Master',   icon:'💰' },
+  { min:50,  name:'Savings Star',   icon:'✨' },
+  { min:100, name:'Toddler Tycoon', icon:'👑' },
+];
+const CHORE_EVENTS = [
+  { t:'normal',w:55 }, { t:'super',w:20,label:'Super Helper! Double Pay!',cls:'bonus' },
+  { t:'tip',w:15,label:'Bonus Tip!',cls:'bonus' }, { t:'jackpot',w:10,label:'Parent is Impressed!',cls:'jackpot' },
+];
+const hasNfc = 'NDEFReader' in window;
+
+// ═══════════════════════════════════════
 // STATE
 // ═══════════════════════════════════════
-const STORAGE_KEY = 'toddler-checkout-v2';
-let S = loadState();
+const STORE_KEY = 'toddler-checkout-v3';
+let A = loadApp(); // app-level state
+let P = null;      // active profile (reference into A.profiles)
 let mode = 'earn';
 let selectedId = null;
 let scanning = false;
 let abortCtrl = null;
-let hasNfc = 'NDEFReader' in window;
 
-// Editing context
-let formType = '';   // 'chore' or 'store'
-let editingId = null;
-let pickedEmoji = '';
+function defaultApp() { return { pin:null, confirmMethod:'auto', firstRun:true, activeProfile:null, profiles:{} }; }
+function loadApp() { try { const r=localStorage.getItem(STORE_KEY); if(r) return JSON.parse(r); } catch{} return defaultApp(); }
+function save() { localStorage.setItem(STORE_KEY, JSON.stringify(A)); }
 
-function defaultState() {
+function createProfile(name, avatar) {
   return {
-    balance: 0,
-    cards: {},
+    id: uid(), name, avatar, balance: 0, cards: {},
     chores: [
-      { id: uid(), emoji: '🧸', name: 'Put away toys', reward: 1.50 },
-      { id: uid(), emoji: '🛏️', name: 'Make the bed', reward: 1.00 },
-      { id: uid(), emoji: '🍽️', name: 'Help set the table', reward: 2.00 },
-      { id: uid(), emoji: '🪥', name: 'Brush teeth nicely', reward: 0.50 },
+      { id:uid(), emoji:'🧸', name:'Put away toys',       reward:1.50, recurring:'daily', lastDone:null },
+      { id:uid(), emoji:'🛏️', name:'Make the bed',        reward:1.00, recurring:'daily', lastDone:null },
+      { id:uid(), emoji:'🍽️', name:'Help set the table',  reward:2.00, recurring:'none',  lastDone:null },
+      { id:uid(), emoji:'🪥', name:'Brush teeth nicely',  reward:0.50, recurring:'daily', lastDone:null },
     ],
-    store: [],
-    orders: [],  // { id, emoji, name, price, date, fulfilled }
+    store: [], orders: [], history: [],
+    streak: { current:0, best:0, lastDate:null },
+    stats: { totalChores:0, totalSpent:0, totalEarned:0 },
   };
 }
 
-function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 6); }
-function loadState() { try { const r = localStorage.getItem(STORAGE_KEY); if (r) return JSON.parse(r); } catch {} return defaultState(); }
-function save() { localStorage.setItem(STORAGE_KEY, JSON.stringify(S)); }
-
-// ═══════════════════════════════════════
-// CARD IDENTITY
-// ═══════════════════════════════════════
-const AVATARS = ['🐶','🐱','🐰','🦊','🐻','🐼','🐨','🐯','🦁','🐸','🐮','🐷','🐵','🦄','🐙','🦋','🐢','🦖','🐬','🦜'];
-const CARD_NAMES = ['Puppy','Kitty','Bunny','Fox','Bear','Panda','Koala','Tiger','Lion','Frog','Cow','Piggy','Monkey','Unicorn','Octopus','Butterfly','Turtle','Dino','Dolphin','Parrot'];
-
-function touchCard(serial) {
-  const id = serial || 'tap-' + Date.now();
-  if (!S.cards[id]) {
-    const i = Object.keys(S.cards).length % AVATARS.length;
-    S.cards[id] = { avatar: AVATARS[i], name: CARD_NAMES[i] + ' Card', scans: 0 };
-  }
-  S.cards[id].scans++;
+function switchProfile(id) {
+  A.activeProfile = id;
+  P = A.profiles[id] || null;
+  selectedId = null;
   save();
-  return { id, ...S.cards[id] };
+}
+
+function getLevel(total) {
+  let lv = LEVELS[0];
+  for (const l of LEVELS) { if (total >= l.min) lv = l; }
+  return lv;
+}
+
+function updateStreak(prof) {
+  const today = new Date().toDateString();
+  if (prof.streak.lastDate === today) return;
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate()-1);
+  if (prof.streak.lastDate === yesterday.toDateString()) {
+    prof.streak.current++;
+  } else {
+    prof.streak.current = 1;
+  }
+  prof.streak.lastDate = today;
+  prof.streak.best = Math.max(prof.streak.best, prof.streak.current);
+}
+
+function canDoChore(ch) {
+  if (ch.recurring === 'none' || !ch.lastDone) return true;
+  const last = new Date(ch.lastDone), now = new Date();
+  if (ch.recurring === 'daily') return last.toDateString() !== now.toDateString();
+  if (ch.recurring === 'weekly') return (now - last) / 864e5 >= 7;
+  return true;
+}
+
+function addHistory(emoji, desc, amount) {
+  if (!P) return;
+  P.history.unshift({ emoji, desc, amount, bal: P.balance, ts: Date.now() });
+  if (P.history.length > 500) P.history.length = 500;
+}
+
+function relTime(ts) {
+  const d=new Date(ts), now=new Date(), diff=(now-d)/1000;
+  if (diff<60) return 'Just now';
+  if (diff<3600) return Math.floor(diff/60)+'m ago';
+  if (d.toDateString()===now.toDateString()) return d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+  const y=new Date(now); y.setDate(y.getDate()-1);
+  if (d.toDateString()===y.toDateString()) return 'Yesterday';
+  return d.toLocaleDateString([],{month:'short',day:'numeric'});
+}
+
+// Card identity
+function touchCard(serial) {
+  if (!P) return null;
+  const id = serial || 'tap-'+Date.now();
+  if (!P.cards[id]) {
+    const i = Object.keys(P.cards).length % CARD_AVATARS.length;
+    P.cards[id] = { avatar:CARD_AVATARS[i], name:CARD_NAMES[i]+' Card', scans:0 };
+  }
+  P.cards[id].scans++;
+  save();
+  return { id, ...P.cards[id] };
+}
+
+function pickEvent(evts) {
+  const tot=evts.reduce((s,e)=>s+e.w,0); let r=Math.random()*tot;
+  for(const e of evts){r-=e.w;if(r<=0)return e;} return evts[0];
 }
 
 // ═══════════════════════════════════════
 // AUDIO
 // ═══════════════════════════════════════
-function playChaChing() {
+function tone(freqs, type, vol, dur) {
   try {
-    const a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime;
-    [[1800,2400,.3,0,.05,.15,'sine'],[2200,3200,.3,.08,.05,.25,'sine'],[3500,4500,.2,.12,.06,.5,'triangle']].forEach(([f1,f2,v,d,r,e,w])=>{
-      const o=a.createOscillator(),g=a.createGain();o.type=w;
-      o.frequency.setValueAtTime(f1,t+d);o.frequency.exponentialRampToValueAtTime(f2,t+d+r);
-      g.gain.setValueAtTime(.001,t);g.gain.setValueAtTime(v,t+d);g.gain.exponentialRampToValueAtTime(.001,t+e);
-      o.connect(g).connect(a.destination);o.start(t+d);o.stop(t+e);
-    });
-    setTimeout(()=>a.close(),1000);
-  } catch {}
+    const a=new(window.AudioContext||window.webkitAudioContext)(),t=a.currentTime;
+    const o=a.createOscillator(),g=a.createGain(); o.type=type;
+    freqs.forEach(([f,time])=>o.frequency.setValueAtTime(f,t+time));
+    g.gain.setValueAtTime(vol,t); g.gain.exponentialRampToValueAtTime(.001,t+dur);
+    o.connect(g).connect(a.destination); o.start(t); o.stop(t+dur);
+    setTimeout(()=>a.close(),dur*1000+500);
+  } catch{}
 }
-
-function playEarnSound() {
-  try {
-    const a = new (window.AudioContext || window.webkitAudioContext)(), t = a.currentTime;
-    const o=a.createOscillator(),g=a.createGain();o.type='sine';
-    [523,659,784,1047].forEach((f,i)=>o.frequency.setValueAtTime(f,t+i*.1));
-    g.gain.setValueAtTime(.3,t);g.gain.exponentialRampToValueAtTime(.001,t+.55);
-    o.connect(g).connect(a.destination);o.start(t);o.stop(t+.55);
-    const o2=a.createOscillator(),g2=a.createGain();o2.type='triangle';
-    o2.frequency.setValueAtTime(2000,t+.3);o2.frequency.exponentialRampToValueAtTime(3000,t+.45);
-    g2.gain.setValueAtTime(.001,t);g2.gain.setValueAtTime(.15,t+.3);g2.gain.exponentialRampToValueAtTime(.001,t+.6);
-    o2.connect(g2).connect(a.destination);o2.start(t+.3);o2.stop(t+.6);
-    setTimeout(()=>a.close(),1000);
-  } catch {}
+function playEarn() {
+  tone([[523,0],[659,.1],[784,.2],[1047,.3]],'sine',.3,.55);
+  setTimeout(()=>tone([[2000,0],[3000,.15]],'triangle',.15,.3),300);
+}
+function playChaChing() {
+  tone([[1800,0],[2400,.05]],'sine',.3,.15);
+  setTimeout(()=>tone([[2200,0],[3200,.05]],'sine',.3,.17),80);
+  setTimeout(()=>tone([[3500,0],[4500,.06]],'triangle',.2,.38),120);
+}
+function playBigBuy() {
+  tone([[392,0],[523,.08],[659,.16],[784,.24],[1047,.32]],'sine',.3,.6);
+  setTimeout(()=>{
+    tone([[2500,0],[4000,.1]],'triangle',.15,.4);
+    tone([[1500,0],[2500,.1]],'sine',.1,.3);
+  },350);
+}
+function playLevelUp() {
+  tone([[523,0],[659,.07],[784,.14],[1047,.21],[1319,.28],[1568,.35]],'sine',.3,.7);
+  setTimeout(()=>tone([[3000,0],[5000,.15]],'triangle',.12,.5),400);
 }
 
 // ═══════════════════════════════════════
 // CONFETTI
 // ═══════════════════════════════════════
-const CC = document.getElementById('confetti'), CX = CC.getContext('2d');
-function resizeCC() { CC.width = innerWidth; CC.height = innerHeight; }
-resizeCC(); addEventListener('resize', resizeCC);
-
-function burst(colors) {
-  const pal = colors || ['#e94560','#ffc947','#00d474','#0984e3','#6c5ce7','#fd79a8'];
-  const pcs = [], cx = CC.width/2, cy = CC.height*.35;
-  for (let i=0;i<55;i++) {
-    const a=Math.random()*Math.PI*2, sp=4+Math.random()*7;
-    pcs.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-4,sz:4+Math.random()*6,
-      c:pal[~~(Math.random()*pal.length)],r:Math.random()*360,rs:(Math.random()-.5)*12,l:1});
-  }
-  (function go(){
-    CX.clearRect(0,0,CC.width,CC.height); let alive=false;
-    for(const p of pcs){if(p.l<=0)continue;alive=true;p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.r+=p.rs;p.l-=.014;
+const CC=$('confetti'), CX=CC.getContext('2d');
+function resizeCC(){CC.width=innerWidth;CC.height=innerHeight}
+resizeCC();addEventListener('resize',resizeCC);
+function burst(colors){
+  const pal=colors||['#e94560','#ffc947','#00d474','#0984e3','#6c5ce7','#fd79a8'],pcs=[],cx=CC.width/2,cy=CC.height*.32;
+  for(let i=0;i<60;i++){const a=Math.random()*Math.PI*2,sp=4+Math.random()*8;
+    pcs.push({x:cx,y:cy,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp-5,sz:4+Math.random()*7,c:pal[~~(Math.random()*pal.length)],r:Math.random()*360,rs:(Math.random()-.5)*14,l:1});}
+  (function go(){CX.clearRect(0,0,CC.width,CC.height);let alive=false;
+    for(const p of pcs){if(p.l<=0)continue;alive=true;p.x+=p.vx;p.y+=p.vy;p.vy+=.18;p.r+=p.rs;p.l-=.013;
       CX.save();CX.translate(p.x,p.y);CX.rotate(p.r*Math.PI/180);CX.globalAlpha=Math.max(0,p.l);
       CX.fillStyle=p.c;CX.fillRect(-p.sz/2,-p.sz/2,p.sz,p.sz*.6);CX.restore();}
-    alive?requestAnimationFrame(go):CX.clearRect(0,0,CC.width,CC.height);
-  })();
-}
-
-function vibrate(p) { navigator.vibrate && navigator.vibrate(p); }
-
-function showBanner(text, cls) {
-  const b = document.getElementById('eventBanner');
-  b.textContent = text; b.className = 'event-banner ' + cls + ' show';
-  setTimeout(()=>b.classList.remove('show'), 2200);
+    alive?requestAnimationFrame(go):CX.clearRect(0,0,CC.width,CC.height);})();
 }
 
 // ═══════════════════════════════════════
-// SPECIAL EVENTS
+// BANNER + RECEIPT
 // ═══════════════════════════════════════
-const CHORE_EVENTS = [
-  { type:'normal', w:55 },
-  { type:'super',  w:20, label:'Super Helper! Double Pay!', cls:'bonus' },
-  { type:'tip',    w:15, label:'Bonus Tip!', cls:'bonus' },
-  { type:'jackpot',w:10, label:'Parent is Impressed!', cls:'jackpot' },
-];
+function showBanner(text,cls){const b=$('evBanner');b.textContent=text;b.className='ev-banner '+cls+' show';setTimeout(()=>b.classList.remove('show'),2400);}
 
-function pickEvent(evts) {
-  const tot = evts.reduce((s,e)=>s+e.w,0);
-  let r = Math.random()*tot;
-  for (const e of evts) { r -= e.w; if (r<=0) return e; }
-  return evts[0];
+function showReceipt(emoji,name,amount,balance,extra){
+  $('rEmoji').textContent=emoji; $('rName').textContent=name;
+  const sign=amount>=0?'+':''; $('rAmt').textContent=sign+'$'+Math.abs(amount).toFixed(2);
+  $('rAmt').className='r-amt '+(amount>=0?'pos':'neg');
+  $('rBal').textContent='Balance: $'+balance.toFixed(2);
+  $('rExtra').textContent=extra||'';
+  $('receipt').classList.add('show');
+  setTimeout(()=>$('receipt').classList.remove('show'),3200);
 }
 
 // ═══════════════════════════════════════
-// RENDERING
+// SHAKE DETECTION
 // ═══════════════════════════════════════
-const $ = id => document.getElementById(id);
+let shakeWaiting=false, shakeResolve=null, shakeCount=0, lastShakeTime=0;
+let motionPermGranted = false;
 
+function handleMotion(e) {
+  if (!shakeWaiting) return;
+  const acc = e.acceleration || e.accelerationIncludingGravity;
+  if (!acc || acc.x==null) return;
+  const force = Math.sqrt(acc.x*acc.x + acc.y*acc.y + acc.z*acc.z);
+  const threshold = e.acceleration ? 12 : 22;
+  const now = Date.now();
+  if (force > threshold && now - lastShakeTime > 120) {
+    shakeCount++; lastShakeTime = now;
+    if (shakeCount >= 3 && shakeResolve) { shakeWaiting=false; shakeResolve(); shakeResolve=null; }
+  }
+  if (now - lastShakeTime > 800) shakeCount = 0;
+}
+window.addEventListener('devicemotion', handleMotion);
+
+async function requestMotionPerm() {
+  if (motionPermGranted) return true;
+  if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+    try { const s = await DeviceMotionEvent.requestPermission(); motionPermGranted = s==='granted'; return motionPermGranted; }
+    catch { return false; }
+  }
+  motionPermGranted = true; return true;
+}
+
+function startShakeDetection() {
+  return new Promise(resolve => { shakeWaiting=true; shakeResolve=resolve; shakeCount=0; });
+}
+function stopShakeDetection() { shakeWaiting=false; shakeResolve=null; }
+
+// ═══════════════════════════════════════
+// IMAGE COMPRESSION
+// ═══════════════════════════════════════
+function compressImage(file) {
+  return new Promise(resolve => {
+    const reader = new FileReader();
+    reader.onload = e => {
+      const img = new Image();
+      img.onload = () => {
+        const c = document.createElement('canvas');
+        let w=img.width, h=img.height;
+        const max=120; if(w>h){h=max*h/w;w=max}else{w=max*w/h;h=max}
+        c.width=w; c.height=h; c.getContext('2d').drawImage(img,0,0,w,h);
+        resolve(c.toDataURL('image/jpeg',.6));
+      };
+      img.src = e.target.result;
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+// ═══════════════════════════════════════
+// RENDERING - MAIN VIEW
+// ═══════════════════════════════════════
 function render() {
+  if (!P) return;
+
+  // Profiles bar
+  const pids = Object.keys(A.profiles);
+  $('profilesBar').innerHTML = pids.map(id => {
+    const p=A.profiles[id];
+    return `<button class="prof-pill${id===A.activeProfile?' active':''}" data-pid="${id}"><span class="pav">${p.avatar}</span> ${esc(p.name)}</button>`;
+  }).join('') + '<button class="prof-pill prof-add" id="profAddQuick">+</button>';
+  $('profilesBar').querySelectorAll('[data-pid]').forEach(el=>el.addEventListener('click',()=>{switchProfile(el.dataset.pid);render();}));
+  const paq=$('profAddQuick'); if(paq) paq.addEventListener('click',()=>openProfileForm());
+
   // Balance
-  $('balAmt').textContent = '$' + S.balance.toFixed(2);
-  $('balAmt').classList.toggle('empty', S.balance <= 0);
+  $('balAmt').textContent = '$'+P.balance.toFixed(2);
+  $('balAmt').classList.toggle('empty', P.balance<=0);
+
+  // Level & streak
+  const lv = getLevel(P.stats.totalChores);
+  $('levelBadge').textContent = lv.icon+' '+lv.name;
+  const sk = P.streak.current;
+  $('streakBadge').textContent = '🔥 '+sk+' day'+(sk!==1?'s':'');
+  $('streakBadge').className = 'ls-badge ls-streak'+(sk>0?' on':'');
 
   // List
   const ls = $('listSection');
-  if (mode === 'earn') {
-    if (S.chores.length === 0) {
-      ls.innerHTML = '<div class="list-empty">No chores yet!<br>Tap ⚙️ to add some.</div>';
-    } else {
-      ls.innerHTML = S.chores.map(c =>
-        `<div class="item-card${selectedId===c.id?' selected':''}" data-id="${c.id}">
+  if (mode==='earn') {
+    if (!P.chores.length) { ls.innerHTML='<div class="list-empty">No chores yet!<br>Tap ⚙️ to add some.</div>'; }
+    else {
+      ls.innerHTML = P.chores.map(c => {
+        const ok = canDoChore(c);
+        const cls = !ok?'cooldown':(selectedId===c.id?'selected':'');
+        const recurBadge = c.recurring==='daily'?'<span class="badge badge-daily">Daily</span>':c.recurring==='weekly'?'<span class="badge badge-weekly">Weekly</span>':'';
+        const doneBadge = !ok?'<span class="badge badge-done">Done!</span>':'';
+        return `<div class="item-card ${cls}" data-id="${c.id}" data-ok="${ok}">
           <div class="emoji">${c.emoji}</div>
-          <div class="info">
-            <div class="name">${esc(c.name)}</div>
+          <div class="info"><div class="name">${esc(c.name)}</div>
             <div class="price earn">+$${c.reward.toFixed(2)}</div>
-          </div>
-        </div>`
-      ).join('');
+            <div class="badges">${recurBadge}${doneBadge}</div></div></div>`;
+      }).join('');
     }
   } else {
-    if (S.store.length === 0) {
-      ls.innerHTML = '<div class="list-empty">No toys in the store yet!<br>Tap ⚙️ to add some.</div>';
-    } else {
-      const avail = S.store.filter(t => !t.bought);
-      const bought = S.store.filter(t => t.bought);
+    if (!P.store.length) { ls.innerHTML='<div class="list-empty">No toys yet!<br>Tap ⚙️ to add some.</div>'; }
+    else {
+      const avail=P.store.filter(t=>!t.bought), bought=P.store.filter(t=>t.bought);
       let html = avail.map(t => {
-        const canBuy = S.balance >= t.price;
-        const needMore = canBuy ? '' : `<div class="need-badge">Need $${(t.price - S.balance).toFixed(2)} more</div>`;
+        const pct = clamp(P.balance/t.price*100,0,100);
+        const canBuy = P.balance>=t.price;
+        const fillCls = pct>=100?'high':pct>=50?'mid':'low';
+        const pctText = canBuy ? 'You can buy this!' : '$'+(t.price-P.balance).toFixed(2)+' more to go';
+        const imgHtml = t.photo ? `<img class="item-photo" src="${t.photo}">` : `<div class="emoji">${t.emoji}</div>`;
         return `<div class="item-card${selectedId===t.id?' selected':''}" data-id="${t.id}">
-          <div class="emoji">${t.emoji}</div>
-          <div class="info">
-            <div class="name">${esc(t.name)}</div>
-            <div class="price cost">$${t.price.toFixed(2)}</div>
-          </div>
-          ${needMore}
-        </div>`;
+          ${imgHtml}
+          <div class="rt-col"><div class="info"><div class="name">${esc(t.name)}</div><div class="price cost">$${t.price.toFixed(2)}</div></div>
+          <div class="progress-wrap"><div class="progress-bar"><div class="progress-fill ${fillCls}" style="width:${pct}%"></div></div>
+          <div class="progress-text${canBuy?' can-buy':''}">${pctText}</div></div></div></div>`;
       }).join('');
       if (bought.length) {
-        html += '<div style="text-align:center;font-size:.75rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:12px 0 4px">Purchased</div>';
-        html += bought.map(t =>
-          `<div class="item-card bought">
-            <div class="emoji">${t.emoji}</div>
-            <div class="info"><div class="name">${esc(t.name)}</div><div class="price cost">$${t.price.toFixed(2)}</div></div>
-            <div class="bought-badge">BOUGHT</div>
-          </div>`
-        ).join('');
+        html += '<div style="text-align:center;font-size:.7rem;color:var(--muted);letter-spacing:1px;text-transform:uppercase;margin:10px 0 4px">Purchased</div>';
+        html += bought.map(t => {
+          const imgHtml = t.photo ? `<img class="item-photo" src="${t.photo}">` : `<div class="emoji">${t.emoji}</div>`;
+          return `<div class="item-card bought">${imgHtml}<div class="info"><div class="name">${esc(t.name)}</div><div class="price cost">$${t.price.toFixed(2)}</div></div><span class="badge badge-bought">BOUGHT</span></div>`;
+        }).join('');
       }
       ls.innerHTML = html;
     }
   }
 
-  // Click handlers for items
-  ls.querySelectorAll('.item-card:not(.bought)').forEach(el => {
-    el.addEventListener('click', () => {
-      selectedId = selectedId === el.dataset.id ? null : el.dataset.id;
-      render();
-    });
+  // Item click handlers
+  ls.querySelectorAll('.item-card:not(.bought):not(.cooldown)').forEach(el => {
+    el.addEventListener('click', () => { selectedId = selectedId===el.dataset.id ? null : el.dataset.id; render(); });
   });
 
-  // Scan button
   updateScanBtn();
 
   // Cards
-  const bar = $('cardsBar');
-  const cids = Object.keys(S.cards);
-  bar.innerHTML = cids.length ? cids.map(id => {
-    const c = S.cards[id];
-    return `<div class="card-pip" data-card="${id}"><span class="av">${c.avatar}</span><span class="cn">${c.name}</span></div>`;
-  }).join('') : '';
+  const bar=$('cardsBar'), cids=P.cards?Object.keys(P.cards):[];
+  bar.innerHTML = cids.length ? cids.map(id=>{const c=P.cards[id];return `<div class="card-pip" data-card="${id}"><span class="av">${c.avatar}</span><span class="cn">${c.name}</span></div>`;}).join(''):'';
 }
 
 function updateScanBtn() {
-  const btn = $('scanBtn');
-  const hint = $('noNfcHint');
-
+  if (!P) return;
+  const btn=$('scanBtn'), cm=getConfirmMethod();
   if (scanning) {
-    btn.className = 'scan-btn scanning';
-    btn.innerHTML = '<span class="nfc-waves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 18c0-6 6-6 6-12"/><path d="M10 18c0-4 4-4 4-8"/><path d="M14 18c0-2 2-2 2-4"/></svg></span>Scanning...';
-    hint.style.display = 'none';
+    btn.className='scan-btn scanning';
+    if (cm==='shake') btn.textContent='Shake the phone!';
+    else if (cm==='nfc') btn.innerHTML='<span class="nfc-waves"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M6 18c0-6 6-6 6-12"/><path d="M10 18c0-4 4-4 4-8"/><path d="M14 18c0-2 2-2 2-4"/></svg></span>Tap card now...';
+    else btn.textContent='Processing...';
     return;
   }
-
   if (!selectedId) {
-    btn.className = 'scan-btn disabled';
-    btn.textContent = mode === 'earn' ? 'Pick a chore above' : 'Pick a toy above';
-    hint.style.display = 'none';
-    return;
+    btn.className='scan-btn disabled'; btn.textContent=mode==='earn'?'Pick a chore above':'Pick a toy above'; return;
   }
-
-  if (mode === 'earn') {
-    const ch = S.chores.find(c => c.id === selectedId);
-    if (ch) {
-      btn.className = 'scan-btn earn-idle';
-      btn.textContent = hasNfc ? `Scan to Earn $${ch.reward.toFixed(2)}!` : `Earn $${ch.reward.toFixed(2)}!`;
-    }
+  if (mode==='earn') {
+    const ch=P.chores.find(c=>c.id===selectedId);
+    if(ch){btn.className='scan-btn earn-idle';
+      const verb=cm==='shake'?'Shake':'Scan';
+      btn.textContent=`${verb} to Earn $${ch.reward.toFixed(2)}!`;}
   } else {
-    const toy = S.store.find(t => t.id === selectedId);
-    if (toy) {
-      if (S.balance >= toy.price) {
-        btn.className = 'scan-btn shop-idle';
-        btn.textContent = hasNfc ? `Scan to Buy!` : `Buy for $${toy.price.toFixed(2)}!`;
-      } else {
-        btn.className = 'scan-btn disabled';
-        btn.textContent = `Need $${(toy.price - S.balance).toFixed(2)} more`;
-      }
+    const toy=P.store.find(t=>t.id===selectedId);
+    if(toy){
+      if(P.balance>=toy.price){btn.className='scan-btn shop-idle';
+        const verb=cm==='shake'?'Shake':'Scan';
+        btn.textContent=`${verb} to Buy!`;
+      } else { btn.className='scan-btn disabled'; btn.textContent=`Need $${(toy.price-P.balance).toFixed(2)} more`; }
     }
   }
-  hint.style.display = hasNfc ? 'none' : 'block';
-  hint.textContent = hasNfc ? '' : 'No NFC? Tap here to confirm';
 }
 
-function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+function getConfirmMethod() {
+  const m = A.confirmMethod;
+  if (m==='nfc' && hasNfc) return 'nfc';
+  if (m==='shake') return 'shake';
+  if (m==='tap') return 'tap';
+  // auto
+  if (hasNfc) return 'nfc';
+  return 'shake';
+}
 
 // ═══════════════════════════════════════
-// MODE SWITCHING
+// MODE
 // ═══════════════════════════════════════
 function setMode(m) {
-  mode = m; selectedId = null;
-  $('earnModeBtn').className = 'mode-btn' + (m === 'earn' ? ' a-earn' : '');
-  $('shopModeBtn').className = 'mode-btn' + (m === 'shop' ? ' a-shop' : '');
-  $('status').textContent = '';
-  $('status').className = 'status';
-  render();
+  mode=m; selectedId=null;
+  $('earnModeBtn').className='mode-btn'+(m==='earn'?' a-earn':'');
+  $('shopModeBtn').className='mode-btn'+(m==='shop'?' a-shop':'');
+  $('status').textContent=''; $('status').className='status'; render();
 }
-
-$('earnModeBtn').addEventListener('click', () => { if (!scanning) setMode('earn'); });
-$('shopModeBtn').addEventListener('click', () => { if (!scanning) setMode('shop'); });
+$('earnModeBtn').addEventListener('click',()=>{if(!scanning)setMode('earn')});
+$('shopModeBtn').addEventListener('click',()=>{if(!scanning)setMode('shop')});
 
 // ═══════════════════════════════════════
-// NFC + TRANSACTION
+// SCAN / SHAKE / TAP
 // ═══════════════════════════════════════
 async function startScan() {
-  if (scanning || !selectedId) return;
+  if (scanning || !selectedId || !P) return;
+  if (mode==='shop') { const t=P.store.find(x=>x.id===selectedId); if(!t||P.balance<t.price)return; }
+  if (mode==='earn') { const c=P.chores.find(x=>x.id===selectedId); if(!c||!canDoChore(c))return; }
 
-  if (mode === 'shop') {
-    const toy = S.store.find(t => t.id === selectedId);
-    if (!toy || S.balance < toy.price) return;
-  }
+  const cm = getConfirmMethod();
 
-  if (!hasNfc) {
-    // Fallback: just process immediately
+  if (cm==='tap') { processTransaction(null); return; }
+
+  if (cm==='shake') {
+    const ok = await requestMotionPerm();
+    if (!ok) { $('status').textContent='Motion permission denied.'; $('status').className='status error'; return; }
+    scanning=true; updateScanBtn();
+    $('status').textContent='Shake the phone to confirm!'; $('status').className='status'; vibrate(50);
+    await startShakeDetection();
+    scanning=false;
     processTransaction(null);
     return;
   }
 
-  scanning = true;
-  updateScanBtn();
-  $('status').textContent = 'Tap your card to the back of the phone...';
-  $('status').className = 'status';
-  vibrate(50);
-
+  // NFC
+  if (!hasNfc) { processTransaction(null); return; }
+  scanning=true; updateScanBtn();
+  $('status').textContent='Tap your card to the back of the phone...'; $('status').className='status'; vibrate(50);
   try {
-    const ndef = new NDEFReader();
-    abortCtrl = new AbortController();
-    await ndef.scan({ signal: abortCtrl.signal });
-
-    ndef.addEventListener('reading', (ev) => {
-      if (abortCtrl) abortCtrl.abort();
-      scanning = false;
-      processTransaction(ev.serialNumber);
-    }, { signal: abortCtrl.signal });
-
-    ndef.addEventListener('readingerror', () => {
-      $('status').textContent = 'Could not read card. Try again!';
-      $('status').className = 'status error';
-      vibrate([100,50,100]);
-    }, { signal: abortCtrl.signal });
-
-  } catch (err) {
-    scanning = false; updateScanBtn();
-    if (err.name === 'AbortError') return;
-    $('status').textContent = err.name === 'NotAllowedError' ? 'NFC permission denied.' : 'NFC error: ' + err.message;
-    $('status').className = 'status error';
-    vibrate(200);
+    const ndef=new NDEFReader(); abortCtrl=new AbortController();
+    await ndef.scan({signal:abortCtrl.signal});
+    ndef.addEventListener('reading',ev=>{
+      if(abortCtrl)abortCtrl.abort(); scanning=false; processTransaction(ev.serialNumber);
+    },{signal:abortCtrl.signal});
+    ndef.addEventListener('readingerror',()=>{
+      $('status').textContent='Could not read card. Try again!'; $('status').className='status error'; vibrate([100,50,100]);
+    },{signal:abortCtrl.signal});
+  } catch(err) {
+    scanning=false; updateScanBtn();
+    if(err.name==='AbortError')return;
+    $('status').textContent=err.name==='NotAllowedError'?'NFC permission denied.':'NFC error: '+err.message;
+    $('status').className='status error'; vibrate(200);
   }
 }
 
 function processTransaction(serial) {
+  if (!P) return;
   const card = serial !== null ? touchCard(serial) : null;
-  const prefix = card ? card.avatar + ' ' : '';
+  const cardName = card ? card.name : '';
+  const prevLevel = getLevel(P.stats.totalChores);
 
-  if (mode === 'earn') {
-    const ch = S.chores.find(c => c.id === selectedId);
+  if (mode==='earn') {
+    const ch = P.chores.find(c=>c.id===selectedId);
     if (!ch) return;
-
     const ev = pickEvent(CHORE_EVENTS);
     let reward = ch.reward;
-    if (ev.type === 'super') reward = Math.round(reward * 200) / 100;
-    else if (ev.type === 'tip') reward = Math.round((reward + .5 + Math.random() * 1.5) * 100) / 100;
-    else if (ev.type === 'jackpot') reward = Math.round((reward + 2 + Math.random() * 3) * 100) / 100;
+    if(ev.t==='super') reward=Math.round(reward*200)/100;
+    else if(ev.t==='tip') reward=rnd(reward+.5,reward+2);
+    else if(ev.t==='jackpot') reward=rnd(reward+2,reward+5);
 
-    S.balance = Math.round((S.balance + reward) * 100) / 100;
+    // Streak bonus
+    updateStreak(P);
+    let streakBonus = 0;
+    if (P.streak.current > 0 && P.streak.current % 7 === 0) { streakBonus = 1; }
+
+    P.balance = Math.round((P.balance+reward+streakBonus)*100)/100;
+    P.stats.totalChores++; P.stats.totalEarned = Math.round((P.stats.totalEarned+reward+streakBonus)*100)/100;
+    ch.lastDone = new Date().toISOString();
+    addHistory(ch.emoji, ch.name, reward+streakBonus);
     save();
 
-    if (ev.type !== 'normal') showBanner(ev.label, ev.cls);
+    if(ev.t!=='normal') showBanner(ev.label,ev.cls);
+    if(streakBonus>0) setTimeout(()=>showBanner('🔥 7-Day Streak Bonus! +$1.00','bonus'),ev.t!=='normal'?2600:0);
 
-    $('balSub').textContent = `${prefix}${ch.name} — +$${reward.toFixed(2)}`;
-    $('balSub').className = 'bal-sub tx-earn';
-    $('balAmt').className = 'bal-amt pop';
-    setTimeout(() => $('balAmt').className = 'bal-amt', 400);
+    const extra = card ? cardName : '';
+    const extraLine = (P.streak.current>1?'🔥 '+P.streak.current+'-day streak! ':'') + getLevel(P.stats.totalChores).icon+' '+getLevel(P.stats.totalChores).name;
+    showReceipt(ch.emoji, ch.name, reward+streakBonus, P.balance, extraLine);
 
-    playEarnSound();
-    burst(['#00d474','#00cec9','#ffc947','#55efc4','#81ecec']);
-    vibrate([30,20,30,20,60]);
-    $('status').textContent = 'Great job!';
-    $('status').className = 'status success';
+    $('balAmt').className='bal-amt pop'; setTimeout(()=>$('balAmt').className='bal-amt',400);
+    $('balSub').textContent=(card?card.avatar+' ':'')+ch.name+' — +$'+reward.toFixed(2); $('balSub').className='bal-sub tx-earn';
+    playEarn(); burst(['#00d474','#00cec9','#ffc947','#55efc4','#81ecec']); vibrate([30,20,30,20,60]);
+    $('status').textContent='Great job!'; $('status').className='status success';
+
+    // Level up check
+    const newLevel = getLevel(P.stats.totalChores);
+    if (newLevel.min > prevLevel.min) {
+      setTimeout(()=>{ showBanner(newLevel.icon+' Level Up! '+newLevel.name+'!','levelup'); playLevelUp(); burst(['#ffc947','#e17055','#6c5ce7','#fd79a8']); },ev.t!=='normal'?2800:500);
+    }
 
   } else {
-    const toy = S.store.find(t => t.id === selectedId);
-    if (!toy || S.balance < toy.price) return;
+    const toy = P.store.find(t=>t.id===selectedId);
+    if (!toy || P.balance<toy.price) return;
 
-    S.balance = Math.round((S.balance - toy.price) * 100) / 100;
-    if (S.balance < 0) S.balance = 0;
+    P.balance = Math.round((P.balance-toy.price)*100)/100;
+    if(P.balance<0) P.balance=0;
     toy.bought = true;
-    S.orders.push({ id: uid(), emoji: toy.emoji, name: toy.name, price: toy.price, date: new Date().toLocaleDateString(), fulfilled: false });
+    P.stats.totalSpent = Math.round((P.stats.totalSpent+toy.price)*100)/100;
+    P.orders.push({ id:uid(), emoji:toy.emoji, name:toy.name, price:toy.price, date:new Date().toLocaleDateString(), fulfilled:false });
+    addHistory(toy.emoji, 'Bought '+toy.name, -toy.price);
     save();
 
-    $('balSub').textContent = `${prefix}Bought ${toy.name}!`;
-    $('balSub').className = 'bal-sub tx-spend';
-    $('balAmt').className = 'bal-amt pop spend';
-    setTimeout(() => $('balAmt').className = 'bal-amt', 400);
+    showReceipt(toy.emoji, toy.name, -toy.price, P.balance, card?cardName:'');
 
-    playChaChing();
-    burst();
-    vibrate([50,30,80]);
-    $('status').textContent = 'Purchase complete!';
-    $('status').className = 'status success';
+    $('balAmt').className='bal-amt pop spend'; setTimeout(()=>$('balAmt').className='bal-amt',400);
+    $('balSub').textContent=(card?card.avatar+' ':'')+' Bought '+toy.name+'!'; $('balSub').className='bal-sub tx-spend';
+    if(toy.price>=10) playBigBuy(); else playChaChing();
+    burst(); vibrate([50,30,80]);
+    $('status').textContent='Purchase complete!'; $('status').className='status success';
   }
 
-  selectedId = null;
-  render();
-
-  // Highlight card
-  if (card) {
-    const pip = document.querySelector(`[data-card="${card.id}"]`);
-    if (pip) { pip.classList.add('glow'); setTimeout(() => pip.classList.remove('glow'), 2500); }
-  }
-
-  setTimeout(() => {
-    if (!scanning) { $('status').textContent = ''; $('status').className = 'status'; }
-  }, 3000);
+  selectedId=null; render();
+  if(card){const pip=document.querySelector(`[data-card="${card.id}"]`);if(pip){pip.classList.add('glow');setTimeout(()=>pip.classList.remove('glow'),2500);}}
+  setTimeout(()=>{if(!scanning){$('status').textContent='';$('status').className='status';}},3200);
 }
 
 $('scanBtn').addEventListener('click', startScan);
-$('noNfcHint').addEventListener('click', () => {
-  if (!scanning && selectedId) processTransaction(null);
-});
 
 // ═══════════════════════════════════════
-// SETTINGS MODAL
+// PIN SYSTEM
+// ═══════════════════════════════════════
+let pinCallback=null, pinMode='verify'; // 'verify','set','confirm'
+let pinBuffer='', pinFirst='';
+
+function showPin(mode2, title, subtitle, cb) {
+  pinMode=mode2; pinCallback=cb; pinBuffer=''; pinFirst='';
+  $('pinTitle').textContent=title; $('pinSubtitle').textContent=subtitle||'';
+  renderPinDots();
+  $('pinPad').innerHTML = [1,2,3,4,5,6,7,8,9,null,0,'⌫'].map(k=>{
+    if(k===null) return '<button class="pin-key empty"></button>';
+    return `<button class="pin-key" data-k="${k}">${k==='⌫'?'⌫':k}</button>`;
+  }).join('');
+  $('pinPad').querySelectorAll('.pin-key:not(.empty)').forEach(b=>b.addEventListener('click',()=>pinPress(b.dataset.k)));
+  $('pinModal').classList.add('open');
+}
+function hidePin() { $('pinModal').classList.remove('open'); pinCallback=null; }
+function renderPinDots() {
+  $('pinDots').innerHTML = [0,1,2,3].map(i=>`<div class="pin-dot${i<pinBuffer.length?' filled':''}"></div>`).join('');
+}
+function pinPress(k) {
+  if(k==='⌫'||k==='backspace') { pinBuffer=pinBuffer.slice(0,-1); renderPinDots(); return; }
+  if(pinBuffer.length>=4) return;
+  pinBuffer+=k; renderPinDots();
+  if(pinBuffer.length===4) setTimeout(()=>pinSubmit(),150);
+}
+function pinSubmit() {
+  if(pinMode==='verify') {
+    if(pinBuffer===A.pin) { hidePin(); if(pinCallback)pinCallback(); }
+    else { wrongPin(); }
+  } else if(pinMode==='set') {
+    pinFirst=pinBuffer; pinBuffer=''; pinMode='confirm';
+    $('pinSubtitle').textContent='Confirm your PIN'; renderPinDots();
+  } else if(pinMode==='confirm') {
+    if(pinBuffer===pinFirst) { A.pin=pinBuffer; save(); hidePin(); if(pinCallback)pinCallback(); }
+    else { pinMode='set'; pinFirst=''; $('pinSubtitle').textContent='PINs didn\'t match. Try again.'; wrongPin(); }
+  }
+}
+function wrongPin() {
+  pinBuffer='';
+  $('pinDots').querySelectorAll('.pin-dot').forEach(d=>{d.classList.add('wrong');d.classList.remove('filled');});
+  vibrate([100,50,100]);
+  setTimeout(renderPinDots, 500);
+}
+$('pinCancel').addEventListener('click', hidePin);
+
+// ═══════════════════════════════════════
+// SETTINGS
 // ═══════════════════════════════════════
 function openSettings() {
-  renderSettings();
-  $('settingsModal').classList.add('open');
+  if (A.pin) { showPin('verify','Enter PIN','',()=>{renderSettings();$('settingsModal').classList.add('open');}); }
+  else { renderSettings(); $('settingsModal').classList.add('open'); }
 }
-function closeSettings() {
-  $('settingsModal').classList.remove('open');
-  render();
+function closeSettings() { $('settingsModal').classList.remove('open'); render(); }
+
+function renderSettings() {
+  if (!P) return;
+  // Profiles
+  $('settingsProfiles').innerHTML = Object.values(A.profiles).map(p =>
+    `<div class="s-item"><div class="s-emoji">${p.avatar}</div><div class="s-info"><div class="s-name">${esc(p.name)}${p.id===A.activeProfile?' (active)':''}</div></div>
+    <div style="display:flex;gap:2px"><button class="s-act-btn" onclick="editProfile('${p.id}')">✏️</button>${Object.keys(A.profiles).length>1?`<button class="s-act-btn" onclick="deleteProfile('${p.id}')">🗑️</button>`:''}</div></div>`
+  ).join('');
+
+  // Balance
+  $('sBal').textContent = '$'+P.balance.toFixed(2);
+  $('balAdjust').innerHTML = [[1,'+'],[5,'+'],[10,'+'],[1,'-'],[5,'-']].map(([v,s])=>
+    `<button class="ba-btn ${s==='+'?'plus':'minus'}" onclick="adjBal(${s==='+'?v:-v})">${s}$${v}</button>`
+  ).join('') + '<button class="ba-btn set" onclick="setBal()">Set...</button>';
+
+  // Confirm method
+  const cm = A.confirmMethod;
+  $('cmRow').innerHTML = [['auto','Auto'],['nfc','📱 NFC'],['shake','📳 Shake'],['tap','👆 Tap']].map(([v,l])=>{
+    const unavail = v==='nfc'&&!hasNfc;
+    return `<button class="cm-opt${cm===v?' active':''}${unavail?' unavail':''}" onclick="${unavail?'':'setCm(\''+v+'\')'}">${l}</button>`;
+  }).join('');
+
+  // PIN
+  $('pinSection').innerHTML = A.pin
+    ? `<div class="pin-status">PIN is set</div><button class="pin-btn" onclick="changePin()">Change</button><button class="pin-btn danger" onclick="removePin()">Remove</button>`
+    : `<div class="pin-status">No PIN set</div><button class="pin-btn" onclick="setPin()">Set PIN</button>`;
+
+  // Chores
+  $('sChores').innerHTML = P.chores.length ? P.chores.map(c =>
+    `<div class="s-item"><div class="s-emoji">${c.emoji}</div><div class="s-info"><div class="s-name">${esc(c.name)}</div><div class="s-val earn-val">+$${c.reward.toFixed(2)}</div>${c.recurring!=='none'?`<div class="s-recur">${c.recurring}</div>`:''}</div>
+    <div style="display:flex;gap:2px"><button class="s-act-btn" onclick="openForm('chore','${c.id}')">✏️</button><button class="s-act-btn" onclick="delItem('chore','${c.id}')">🗑️</button></div></div>`
+  ).join('') : '<div style="color:var(--muted);font-size:.82rem;padding:6px 0;text-align:center">No chores</div>';
+
+  // Store
+  $('sStore').innerHTML = P.store.length ? P.store.map(t =>
+    `<div class="s-item">${t.photo?`<img class="s-photo" src="${t.photo}">`:`<div class="s-emoji">${t.emoji}</div>`}<div class="s-info"><div class="s-name">${esc(t.name)}${t.bought?' ✓':''}</div><div class="s-val cost-val">$${t.price.toFixed(2)}</div></div>
+    <div style="display:flex;gap:2px"><button class="s-act-btn" onclick="openForm('store','${t.id}')">✏️</button><button class="s-act-btn" onclick="delItem('store','${t.id}')">🗑️</button></div></div>`
+  ).join('') : '<div style="color:var(--muted);font-size:.82rem;padding:6px 0;text-align:center">No toys</div>';
+
+  // Orders
+  $('sOrders').innerHTML = P.orders.length ? P.orders.map(o =>
+    `<div class="order-item"><div class="s-emoji">${o.emoji}</div><div class="o-info"><div class="o-name">${esc(o.name)}</div><div class="o-detail">$${o.price.toFixed(2)} · ${o.date}</div></div>
+    <button class="fulfill-btn ${o.fulfilled?'done':'pending'}" onclick="toggleFulfill('${o.id}')">${o.fulfilled?'Ordered ✓':'To Order'}</button></div>`
+  ).join('') : '<div style="color:var(--muted);font-size:.82rem;padding:6px 0;text-align:center">No purchases yet</div>';
+
+  // Log
+  $('sLog').innerHTML = P.history.length ? P.history.slice(0,100).map(h =>
+    `<div class="log-entry"><div class="le-emoji">${h.emoji}</div><div class="le-desc">${esc(h.desc)}</div>
+    <div class="le-amt ${h.amount>=0?'pos':'neg'}">${h.amount>=0?'+':''}$${Math.abs(h.amount).toFixed(2)}</div>
+    <div class="le-time">${relTime(h.ts)}</div></div>`
+  ).join('') : '<div style="color:var(--muted);font-size:.82rem;padding:6px 0;text-align:center">No activity yet</div>';
 }
+
+window.adjBal = v => { if(!P)return; P.balance=Math.max(0,Math.round((P.balance+v)*100)/100); addHistory('💰','Balance adjusted',v); save(); renderSettings(); };
+window.setBal = () => { if(!P)return; const v=prompt('Set balance:',P.balance.toFixed(2)); if(v===null)return; const n=parseFloat(v); if(!isNaN(n)&&n>=0){const diff=Math.round((n-P.balance)*100)/100; P.balance=Math.round(n*100)/100; addHistory('💰','Balance set',diff); save(); renderSettings();} };
+window.setCm = v => { A.confirmMethod=v; save(); renderSettings(); };
+window.setPin = () => { showPin('set','Create PIN','Choose a 4-digit PIN',()=>renderSettings()); };
+window.changePin = () => { showPin('verify','Enter Current PIN','',()=>{ showPin('set','New PIN','Choose a 4-digit PIN',()=>renderSettings()); }); };
+window.removePin = () => { A.pin=null; save(); renderSettings(); };
+window.delItem = (type,id) => { if(!P)return; if(type==='chore')P.chores=P.chores.filter(c=>c.id!==id); else P.store=P.store.filter(t=>t.id!==id); save(); renderSettings(); };
+window.toggleFulfill = id => { if(!P)return; const o=P.orders.find(x=>x.id===id); if(o){o.fulfilled=!o.fulfilled;save();renderSettings();} };
 
 $('openSettings').addEventListener('click', openSettings);
 $('closeSettings').addEventListener('click', closeSettings);
-$('settingsModal').addEventListener('click', (e) => { if (e.target === $('settingsModal')) closeSettings(); });
-
-function renderSettings() {
-  $('settingsBal').textContent = '$' + S.balance.toFixed(2);
-
-  // Chores
-  $('settingsChores').innerHTML = S.chores.length ? S.chores.map(c =>
-    `<div class="s-item">
-      <div class="s-emoji">${c.emoji}</div>
-      <div class="s-info"><div class="s-name">${esc(c.name)}</div><div class="s-val">+$${c.reward.toFixed(2)}</div></div>
-      <div class="s-actions">
-        <button class="s-act-btn" onclick="openForm('chore','${c.id}')">✏️</button>
-        <button class="s-act-btn" onclick="deleteItem('chore','${c.id}')">🗑️</button>
-      </div>
-    </div>`
-  ).join('') : '<div style="color:var(--muted);font-size:.85rem;padding:8px 0;text-align:center">No chores yet</div>';
-
-  // Store
-  $('settingsStore').innerHTML = S.store.length ? S.store.map(t =>
-    `<div class="s-item">
-      <div class="s-emoji">${t.emoji}</div>
-      <div class="s-info"><div class="s-name">${esc(t.name)}${t.bought?' ✓':''}</div><div class="s-val cost-val">$${t.price.toFixed(2)}</div></div>
-      <div class="s-actions">
-        <button class="s-act-btn" onclick="openForm('store','${t.id}')">✏️</button>
-        <button class="s-act-btn" onclick="deleteItem('store','${t.id}')">🗑️</button>
-      </div>
-    </div>`
-  ).join('') : '<div style="color:var(--muted);font-size:.85rem;padding:8px 0;text-align:center">No toys yet</div>';
-
-  // Orders
-  $('settingsOrders').innerHTML = S.orders.length ? S.orders.map(o =>
-    `<div class="order-item">
-      <div class="s-emoji">${o.emoji}</div>
-      <div class="o-info"><div class="o-name">${esc(o.name)}</div><div class="o-detail">$${o.price.toFixed(2)} · ${o.date}</div></div>
-      <button class="fulfill-btn ${o.fulfilled?'done':'pending'}" onclick="toggleFulfill('${o.id}')">${o.fulfilled?'Ordered ✓':'To Order'}</button>
-    </div>`
-  ).join('') : '<div style="color:var(--muted);font-size:.85rem;padding:8px 0;text-align:center">No purchases yet</div>';
-}
-
-window.adjustBal = function(amt) {
-  S.balance = Math.max(0, Math.round((S.balance + amt) * 100) / 100);
-  save();
-  $('settingsBal').textContent = '$' + S.balance.toFixed(2);
-};
-
-window.promptSetBal = function() {
-  const v = prompt('Set balance to:', S.balance.toFixed(2));
-  if (v === null) return;
-  const n = parseFloat(v);
-  if (!isNaN(n) && n >= 0) { S.balance = Math.round(n * 100) / 100; save(); $('settingsBal').textContent = '$' + S.balance.toFixed(2); }
-};
-
-window.deleteItem = function(type, id) {
-  if (type === 'chore') S.chores = S.chores.filter(c => c.id !== id);
-  else S.store = S.store.filter(t => t.id !== id);
-  save();
-  renderSettings();
-};
-
-window.toggleFulfill = function(id) {
-  const o = S.orders.find(x => x.id === id);
-  if (o) { o.fulfilled = !o.fulfilled; save(); renderSettings(); }
-};
+$('settingsModal').addEventListener('click', e=>{if(e.target===$('settingsModal'))closeSettings()});
 
 // ═══════════════════════════════════════
-// FORM MODAL
+// ITEM FORM
 // ═══════════════════════════════════════
-const CHORE_EMOJIS = ['🧸','🛏️','🍽️','🐕','🪥','🧺','🌱','🗑️','📚','🧽','👕','🧹','🪣','🐈','🐟','🌻','🚰','🎨'];
-const STORE_EMOJIS = ['🏎️','🧸','🎮','🎨','🚀','🦕','🤖','🏀','⚽','🎸','🧩','🎲','🪁','🎪','🦖','🎭','🎯','🪀'];
+let formType='', editingId=null, pickedEmoji='', formRecur='none', formPhoto=null;
 
 window.openForm = function(type, id) {
-  formType = type;
-  editingId = id || null;
-  pickedEmoji = '';
+  formType=type; editingId=id||null; pickedEmoji=''; formRecur='none'; formPhoto=null;
+  const emojis = type==='chore' ? CHORE_EMOJIS : STORE_EMOJIS;
+  $('fEmojis').innerHTML = emojis.map(e=>`<button class="emoji-opt" type="button" data-e="${e}">${e}</button>`).join('');
+  $('fEmojis').querySelectorAll('.emoji-opt').forEach(b=>b.addEventListener('click',()=>{
+    $('fEmojis').querySelectorAll('.emoji-opt').forEach(x=>x.classList.remove('picked'));
+    b.classList.add('picked'); pickedEmoji=b.dataset.e;
+  }));
+  $('fPhotoGroup').style.display = type==='store'?'block':'none';
+  $('fRecurGroup').style.display = type==='chore'?'block':'none';
+  $('fTitle').textContent = (id?'Edit ':'Add ') + (type==='chore'?'Chore':'Toy');
+  $('fAmtLabel').textContent = type==='chore'?'Reward ($)':'Price ($)';
+  $('fName').placeholder = type==='chore'?'e.g. Clean up toys':'e.g. Hot Wheels Car';
 
-  const emojis = type === 'chore' ? CHORE_EMOJIS : STORE_EMOJIS;
-  $('emojiGrid').innerHTML = emojis.map(e => `<button class="emoji-opt" type="button" data-e="${e}">${e}</button>`).join('');
-  $('emojiGrid').querySelectorAll('.emoji-opt').forEach(btn => {
-    btn.addEventListener('click', () => {
-      $('emojiGrid').querySelectorAll('.emoji-opt').forEach(b => b.classList.remove('picked'));
-      btn.classList.add('picked');
-      pickedEmoji = btn.dataset.e;
-    });
-  });
+  // Recur opts
+  $('fRecurOpts').innerHTML = [['none','None'],['daily','Daily'],['weekly','Weekly']].map(([v,l])=>
+    `<button class="recur-opt${formRecur===v?' active':''}" type="button" data-r="${v}">${l}</button>`
+  ).join('');
+  $('fRecurOpts').querySelectorAll('.recur-opt').forEach(b=>b.addEventListener('click',()=>{
+    formRecur=b.dataset.r; $('fRecurOpts').querySelectorAll('.recur-opt').forEach(x=>x.classList.toggle('active',x.dataset.r===formRecur));
+  }));
 
-  if (type === 'chore') {
-    $('formTitle').textContent = id ? 'Edit Chore' : 'Add Chore';
-    $('formAmtLabel').textContent = 'Reward ($)';
-  } else {
-    $('formTitle').textContent = id ? 'Edit Toy' : 'Add Toy';
-    $('formAmtLabel').textContent = 'Price ($)';
-  }
+  // Photo reset
+  $('fPhotoPreview').style.display='none'; $('fPhotoRemove').style.display='none'; $('fPhotoBtn').style.display='';
 
-  // Pre-fill if editing
   if (id) {
-    const item = type === 'chore' ? S.chores.find(c => c.id === id) : S.store.find(t => t.id === id);
-    if (item) {
-      pickedEmoji = item.emoji;
-      $('formName').value = item.name;
-      $('formAmt').value = (item.reward || item.price).toFixed(2);
-      const match = $('emojiGrid').querySelector(`[data-e="${item.emoji}"]`);
-      if (match) match.classList.add('picked');
+    const item = type==='chore'?P.chores.find(c=>c.id===id):P.store.find(t=>t.id===id);
+    if(item){
+      pickedEmoji=item.emoji; $('fName').value=item.name; $('fAmt').value=(item.reward||item.price).toFixed(2);
+      if(item.recurring){formRecur=item.recurring;$('fRecurOpts').querySelectorAll('.recur-opt').forEach(x=>x.classList.toggle('active',x.dataset.r===formRecur));}
+      if(item.photo){formPhoto=item.photo;$('fPhotoPreview').src=item.photo;$('fPhotoPreview').style.display='';$('fPhotoBtn').style.display='none';$('fPhotoRemove').style.display='';}
+      const match=$('fEmojis').querySelector(`[data-e="${item.emoji}"]`);if(match)match.classList.add('picked');
     }
-    $('formActions').innerHTML =
-      '<button class="form-btn cancel" type="button" onclick="closeForm()">Cancel</button>' +
-      '<button class="form-btn delete" type="button" onclick="deleteFromForm()">Delete</button>' +
-      '<button class="form-btn save" type="button" onclick="saveForm()">Save</button>';
+    $('fActions').innerHTML='<button class="form-btn cancel" type="button" onclick="closeForm()">Cancel</button><button class="form-btn delete" type="button" onclick="delFromForm()">Delete</button><button class="form-btn save" type="button" onclick="saveForm()">Save</button>';
   } else {
-    $('formName').value = '';
-    $('formAmt').value = '';
-    $('formActions').innerHTML =
-      '<button class="form-btn cancel" type="button" onclick="closeForm()">Cancel</button>' +
-      '<button class="form-btn save" type="button" onclick="saveForm()">Save</button>';
+    $('fName').value=''; $('fAmt').value='';
+    $('fActions').innerHTML='<button class="form-btn cancel" type="button" onclick="closeForm()">Cancel</button><button class="form-btn save" type="button" onclick="saveForm()">Save</button>';
   }
-
   $('formModal').classList.add('open');
-  setTimeout(() => $('formName').focus(), 350);
+  setTimeout(()=>$('fName').focus(),350);
 };
 
-window.closeForm = function() {
-  $('formModal').classList.remove('open');
-};
-
-window.deleteFromForm = function() {
-  if (editingId) {
-    if (formType === 'chore') S.chores = S.chores.filter(c => c.id !== editingId);
-    else S.store = S.store.filter(t => t.id !== editingId);
-    save();
-  }
-  closeForm();
-  renderSettings();
-};
-
-window.saveForm = function() {
-  const name = $('formName').value.trim();
-  const amt = parseFloat($('formAmt').value);
-  if (!name) { $('formName').style.borderColor = 'var(--accent)'; return; }
-  if (isNaN(amt) || amt <= 0) { $('formAmt').style.borderColor = 'var(--accent)'; return; }
-  const emoji = pickedEmoji || (formType === 'chore' ? '⭐' : '🎁');
-
-  if (formType === 'chore') {
-    if (editingId) {
-      const c = S.chores.find(x => x.id === editingId);
-      if (c) { c.emoji = emoji; c.name = name; c.reward = Math.round(amt * 100) / 100; }
-    } else {
-      S.chores.push({ id: uid(), emoji, name, reward: Math.round(amt * 100) / 100 });
-    }
+window.closeForm = () => $('formModal').classList.remove('open');
+window.delFromForm = () => { if(editingId){if(formType==='chore')P.chores=P.chores.filter(c=>c.id!==editingId);else P.store=P.store.filter(t=>t.id!==editingId);save();} closeForm();renderSettings(); };
+window.saveForm = () => {
+  const name=$('fName').value.trim(), amt=parseFloat($('fAmt').value);
+  if(!name){$('fName').style.borderColor='var(--accent)';return;} if(isNaN(amt)||amt<=0){$('fAmt').style.borderColor='var(--accent)';return;}
+  const emoji=pickedEmoji||(formType==='chore'?'⭐':'🎁');
+  if(formType==='chore'){
+    if(editingId){const c=P.chores.find(x=>x.id===editingId);if(c){c.emoji=emoji;c.name=name;c.reward=Math.round(amt*100)/100;c.recurring=formRecur;}}
+    else P.chores.push({id:uid(),emoji,name,reward:Math.round(amt*100)/100,recurring:formRecur,lastDone:null});
   } else {
-    if (editingId) {
-      const t = S.store.find(x => x.id === editingId);
-      if (t) { t.emoji = emoji; t.name = name; t.price = Math.round(amt * 100) / 100; }
-    } else {
-      S.store.push({ id: uid(), emoji, name, price: Math.round(amt * 100) / 100, bought: false });
-    }
+    if(editingId){const t=P.store.find(x=>x.id===editingId);if(t){t.emoji=emoji;t.name=name;t.price=Math.round(amt*100)/100;if(formPhoto!==null)t.photo=formPhoto||undefined;}}
+    else P.store.push({id:uid(),emoji,name,price:Math.round(amt*100)/100,bought:false,photo:formPhoto||undefined});
   }
-
-  save();
-  closeForm();
-  renderSettings();
+  save(); closeForm(); renderSettings();
 };
 
-$('closeForm').addEventListener('click', closeForm);
-$('formModal').addEventListener('click', (e) => { if (e.target === $('formModal')) closeForm(); });
+// Photo handling
+$('fPhotoBtn').addEventListener('click',()=>$('fPhotoInput').click());
+$('fPhotoInput').addEventListener('change',async e=>{
+  const f=e.target.files[0]; if(!f)return;
+  formPhoto=await compressImage(f);
+  $('fPhotoPreview').src=formPhoto; $('fPhotoPreview').style.display=''; $('fPhotoBtn').style.display='none'; $('fPhotoRemove').style.display='';
+});
+$('fPhotoRemove').addEventListener('click',()=>{
+  formPhoto=''; $('fPhotoPreview').style.display='none'; $('fPhotoBtn').style.display=''; $('fPhotoRemove').style.display='';
+});
+$('fName').addEventListener('focus',()=>$('fName').style.borderColor='');
+$('fAmt').addEventListener('focus',()=>$('fAmt').style.borderColor='');
+$('closeForm').addEventListener('click',()=>closeForm());
+$('formModal').addEventListener('click',e=>{if(e.target===$('formModal'))closeForm()});
 
-// Reset border color on input focus
-$('formName').addEventListener('focus', () => { $('formName').style.borderColor = ''; });
-$('formAmt').addEventListener('focus', () => { $('formAmt').style.borderColor = ''; });
+// ═══════════════════════════════════════
+// PROFILE FORM
+// ═══════════════════════════════════════
+let editingProfileId=null, pfAvatar='';
+
+function openProfileForm(id) {
+  editingProfileId=id||null; pfAvatar='';
+  $('pfTitle').textContent = id?'Edit Profile':'Add Profile';
+  $('pfAvatars').innerHTML = PROFILE_AVATARS.map(a=>`<button class="avatar-opt" data-a="${a}">${a}</button>`).join('');
+  $('pfAvatars').querySelectorAll('.avatar-opt').forEach(b=>b.addEventListener('click',()=>{
+    $('pfAvatars').querySelectorAll('.avatar-opt').forEach(x=>x.classList.remove('picked'));
+    b.classList.add('picked'); pfAvatar=b.dataset.a;
+  }));
+  if(id){
+    const p=A.profiles[id]; if(p){$('pfName').value=p.name;pfAvatar=p.avatar;
+      const m=$('pfAvatars').querySelector(`[data-a="${p.avatar}"]`);if(m)m.classList.add('picked');}
+    $('pfActions').innerHTML='<button class="form-btn cancel" type="button" onclick="closePF()">Cancel</button>'+(Object.keys(A.profiles).length>1?'<button class="form-btn delete" type="button" onclick="delProfile()">Delete</button>':'')+'<button class="form-btn save" type="button" onclick="savePF()">Save</button>';
+  } else {
+    $('pfName').value='';
+    $('pfActions').innerHTML='<button class="form-btn cancel" type="button" onclick="closePF()">Cancel</button><button class="form-btn save" type="button" onclick="savePF()">Save</button>';
+  }
+  $('profFormModal').classList.add('open');
+}
+window.closePF = () => $('profFormModal').classList.remove('open');
+window.savePF = () => {
+  const name=$('pfName').value.trim(); if(!name)return;
+  const avatar=pfAvatar||'🦸';
+  if(editingProfileId){const p=A.profiles[editingProfileId];if(p){p.name=name;p.avatar=avatar;}}
+  else { const np=createProfile(name,avatar); A.profiles[np.id]=np; switchProfile(np.id); }
+  save(); closePF(); renderSettings(); render();
+};
+window.delProfile = () => {
+  if(!editingProfileId||Object.keys(A.profiles).length<=1)return;
+  delete A.profiles[editingProfileId];
+  if(A.activeProfile===editingProfileId){const first=Object.keys(A.profiles)[0];switchProfile(first);}
+  save(); closePF(); renderSettings(); render();
+};
+window.editProfile = id => openProfileForm(id);
+window.deleteProfile = id => { if(Object.keys(A.profiles).length<=1)return; if(A.activeProfile===id){const other=Object.keys(A.profiles).find(x=>x!==id);if(other)switchProfile(other);} delete A.profiles[id]; save(); renderSettings(); render(); };
+
+$('addProfileBtn').addEventListener('click',()=>openProfileForm());
+$('closeProfForm').addEventListener('click',()=>closePF());
+$('profFormModal').addEventListener('click',e=>{if(e.target===$('profFormModal'))closePF()});
+
+// ═══════════════════════════════════════
+// WELCOME
+// ═══════════════════════════════════════
+let welAvatar = '';
+function showWelcome() {
+  $('welAvatars').innerHTML = PROFILE_AVATARS.slice(0,12).map(a=>`<button class="avatar-opt" data-a="${a}">${a}</button>`).join('');
+  $('welAvatars').querySelectorAll('.avatar-opt').forEach(b=>b.addEventListener('click',()=>{
+    $('welAvatars').querySelectorAll('.avatar-opt').forEach(x=>x.classList.remove('picked'));
+    b.classList.add('picked'); welAvatar=b.dataset.a; checkWelReady();
+  }));
+  $('welName').addEventListener('input', checkWelReady);
+  $('welcomeModal').classList.add('open');
+}
+function checkWelReady() { $('welGo').disabled = !($('welName').value.trim() && welAvatar); }
+$('welGo').addEventListener('click',()=>{
+  const name=$('welName').value.trim(); if(!name||!welAvatar)return;
+  const np=createProfile(name,welAvatar);
+  A.profiles[np.id]=np; A.activeProfile=np.id; A.firstRun=false; P=np; save();
+  $('welcomeModal').classList.remove('open');
+  render(); setMode('earn');
+  burst(); playEarn(); vibrate([30,20,30]);
+});
+
+// ═══════════════════════════════════════
+// PWA INSTALL PROMPT
+// ═══════════════════════════════════════
+let deferredPrompt = null;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault(); deferredPrompt = e;
+  if (!localStorage.getItem('install-dismissed')) $('installBanner').style.display = 'flex';
+});
+$('ibInstall').addEventListener('click', async () => {
+  if (!deferredPrompt) return;
+  deferredPrompt.prompt();
+  await deferredPrompt.userChoice;
+  deferredPrompt = null;
+  $('installBanner').style.display = 'none';
+});
+$('ibDismiss').addEventListener('click', () => {
+  $('installBanner').style.display = 'none';
+  localStorage.setItem('install-dismissed', '1');
+});
 
 // ═══════════════════════════════════════
 // INIT
 // ═══════════════════════════════════════
-render();
+if (A.firstRun || !Object.keys(A.profiles).length) {
+  showWelcome();
+} else {
+  if (!A.activeProfile || !A.profiles[A.activeProfile]) {
+    A.activeProfile = Object.keys(A.profiles)[0];
+  }
+  P = A.profiles[A.activeProfile];
+  render();
+  setMode('earn');
+}
+
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('./sw.js').catch(()=>{});
 </script>
 </body>

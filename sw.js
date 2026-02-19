@@ -1,4 +1,4 @@
-const CACHE_NAME = 'toddler-checkout-v2';
+const CACHE_NAME = 'toddler-checkout-v3';
 const ASSETS = [
   './',
   './index.html',

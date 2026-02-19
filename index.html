@@ -968,13 +968,13 @@ function pinPress(k) {
 }
 function pinSubmit() {
   if(pinMode==='verify') {
-    if(pinBuffer===A.pin) { hidePin(); if(pinCallback)pinCallback(); }
+    if(pinBuffer===A.pin) { const cb=pinCallback; hidePin(); if(cb)cb(); }
     else { wrongPin(); }
   } else if(pinMode==='set') {
     pinFirst=pinBuffer; pinBuffer=''; pinMode='confirm';
     $('pinSubtitle').textContent='Confirm your PIN'; renderPinDots();
   } else if(pinMode==='confirm') {
-    if(pinBuffer===pinFirst) { A.pin=pinBuffer; save(); hidePin(); if(pinCallback)pinCallback(); }
+    if(pinBuffer===pinFirst) { A.pin=pinBuffer; save(); const cb=pinCallback; hidePin(); if(cb)cb(); }
     else { pinMode='set'; pinFirst=''; $('pinSubtitle').textContent='PINs didn\'t match. Try again.'; wrongPin(); }
   }
 }
